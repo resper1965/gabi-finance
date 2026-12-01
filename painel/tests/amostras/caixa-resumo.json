@@ -30,7 +30,7 @@
   },
   "kpis": {
    "a_pagar_7_dias": "5729.90",
-   "a_receber": null,
+   "a_receber": "0.00",
    "assinaturas_mes": "55.90",
    "faturas_abertas": "475.90",
    "saldo": "12345.60"
@@ -86,11 +86,6 @@
  "dados_ate": "2026-10-08T17:00:30Z",
  "desatualizado": false,
  "fontes": [
-  {
-   "estado": "ok",
-   "nome": "notas-nibo",
-   "ultima": "2026-10-08T17:00:30Z"
-  },
   {
    "estado": "ok",
    "nome": "open-finance",

@@ -12,8 +12,8 @@ afterEach(() => { vi.unstubAllGlobals(); });
 const env = (nome: string, dados: object) => ({ ...amostra("cadastros-categorias"), dados });
 const pendentes = (itens: object[]) => env("x", { itens });
 const categorias = () => env("x", { itens: [
-  { id: 1, nome: "Pessoal", pai_id: null, nibo_category_id: null, excluido_em: null },
-  { id: 2, nome: "Mercado", pai_id: 1, nibo_category_id: null, excluido_em: null }] });
+  { id: 1, nome: "Pessoal", pai_id: null, excluido_em: null },
+  { id: 2, nome: "Mercado", pai_id: 1, excluido_em: null }] });
 
 test("lista as categorias do banco sem equivalencia, com o volume, e oferece so categorias (nao grupos)", async () => {
   apiFalsa({ "equivalencias-pendentes": pendentes([{ origem_pluggy: "Eating out", lancamentos: 639 }]), "cadastros-categorias": categorias() });

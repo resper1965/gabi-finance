@@ -4,7 +4,7 @@
 
 **O que muda.** O dinheiro (extratos, saldos, A pagar, projeção, gastos, notas, a receber, avisos financeiros) sai do `gabi-brain` e passa a viver no `gabi-finance`, com banco próprio (uma **cópia** do banco do brain), usuário próprio e portas próprias na mesma máquina. O `gabi-brain` **não é removido**: continua instalado e cuidando de agenda, e-mail, família e projetos; com `GABI_SEM_FINANCEIRO=1` ele só deixa de falar de dinheiro.
 
-**Estado.** A virada ainda não aconteceu. Nada deste roteiro foi executado na VPS; os comandos foram escritos contra o código final e testados em banco de teste, não na máquina de produção. Por isso há uma verificação depois de cada passo e uma seção de volta no fim.
+**Estado.** **Este roteiro já foi executado: a virada aconteceu na noite de 17/11/2026** e o gabi-finance está em produção (ver [`STATUS.md`](STATUS.md)). O texto abaixo fica como registro de como foi feita e como modelo para reinstalar do zero; os verbos no futuro ("a virada liga", "depois da virada") descrevem o plano original. Os comandos foram escritos contra o código final e testados em banco de teste; por isso há uma verificação depois de cada passo e uma seção de volta no fim.
 
 ## Mapa
 

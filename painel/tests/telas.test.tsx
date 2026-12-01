@@ -85,7 +85,7 @@ test("ParaOndeVai no celular também abre em Categorias e troca para Fornecedore
 test("Resumo mostra os 5 instrumentos e a atencao leva a tela certa", async () => {
   apiFalsa();
   montar(<Resumo />);
-  for (const r of ["Saldo do caixa único", "A pagar em 7 dias", "A receber das empresas", "Fatura aberta · cartões", "Assinaturas por mês"]) expect((await screen.findAllByText(r)).length).toBeGreaterThan(0);
+  for (const r of ["Saldo do caixa único", "A pagar em 7 dias", "A receber (sua estimativa)", "Fatura aberta · cartões", "Assinaturas por mês"]) expect((await screen.findAllByText(r)).length).toBeGreaterThan(0);
   expect(screen.getByText("1 conta atrasada")).toBeInTheDocument(); // singular correto
 });
 

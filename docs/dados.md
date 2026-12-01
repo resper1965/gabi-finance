@@ -51,7 +51,7 @@ Trilha de auditoria de decisões e mudanças feitas por pessoa ou agente (`quem`
 
 - **Colunas** (5): `id`*, `quando`, `quem`, `o_que`, `origem` (`*` = chave primária)
 - **Lida por:** `gabi.mcp.ferramentas_ver`
-- **Gravada por:** `gabi.acesso`, `gabi.agentes`, `gabi.api`, `gabi.cobrar.receber_manual`, `gabi.cobrar.recebimentos`, `gabi.decisoes`, `gabi.dinheiro.classificar`, `gabi.dinheiro.contas_pagar`, `gabi.dinheiro.despesas`, `gabi.dinheiro.regras`, `gabi.mcp.ferramentas_agir`, `gabi.rotas.avisos`, `gabi.rotas.cadastros`
+- **Gravada por:** `gabi.acesso`, `gabi.agentes`, `gabi.api`, `gabi.cobrar.receber_manual`, `gabi.decisoes`, `gabi.dinheiro.classificar`, `gabi.dinheiro.contas_pagar`, `gabi.dinheiro.despesas`, `gabi.dinheiro.regras`, `gabi.mcp.ferramentas_agir`, `gabi.rotas.avisos`, `gabi.rotas.cadastros`
 
 ### `matriz_acesso`
 Qual nível enxerga qual informação (`informacao` × `boss`/`familia_vip`/`terceiros`). Semeada pelas migrações.
@@ -99,9 +99,9 @@ Tokens dos agentes externos do MCP: só o hash fica guardado; `escopo` limita as
 ## Cadastros
 
 ### `categoria`
-Árvore de categorias (`pai_id`), com `dono_padrao` e a ligação com a categoria do Nibo.
+Árvore de categorias (`pai_id`) e o `dono_padrao`. A coluna que ligava à categoria do Nibo saiu na migração 0094.
 
-- **Colunas** (6): `id`*, `nome`, `pai_id`, `excluido_em`, `nibo_category_id`, `dono_padrao` (`*` = chave primária)
+- **Colunas** (5): `id`*, `nome`, `pai_id`, `excluido_em`, `dono_padrao` (`*` = chave primária)
 - **Referências:** `dono_padrao` → `pessoa`, `pai_id` → `categoria`
 - **Lida por:** `gabi.dinheiro.assinaturas`, `gabi.dinheiro.classificar`, `gabi.dinheiro.consultas`, `gabi.dinheiro.modelo`, `gabi.dinheiro.repositorio`, `gabi.rotas.gastos`
 - **Gravada por:** `gabi.rotas.cadastros`
@@ -172,8 +172,8 @@ Resultado das conferências automáticas por rodada (tipo, conta, `ok`, detalhe)
 ### `conta`
 Contas e cartões (Open Finance e manuais): instituição, tipo, apelido, se é PJ, titular, limite e vencimento da fatura.
 
-- **Colunas** (14): `id`*, `externo_id`, `instituicao`, `tipo`, `apelido`, `pj`, `estado`, `nibo_account_id`, `excluido_em`, `titular`, `limite_centavos`, `disponivel_centavos`, `vencimento_fatura`, `usuarios` (`*` = chave primária)
-- **Lida por:** `gabi.avisos`, `gabi.cobrar.a_receber`, `gabi.cobrar.receber_manual`, `gabi.cobrar.recebimentos`, `gabi.dinheiro.classificar`, `gabi.dinheiro.conferencia`, `gabi.dinheiro.consultas`, `gabi.dinheiro.contas_pagar`, `gabi.dinheiro.despesas_empresa`, `gabi.dinheiro.esperados`, `gabi.dinheiro.fechamento`, `gabi.dinheiro.gastador`, `gabi.dinheiro.nao_gasto`, `gabi.dinheiro.repositorio`, `gabi.dinheiro.rodar`, `gabi.dinheiro.rumo`, `gabi.dinheiro.sugestoes_agenda`, `gabi.dinheiro.sugestoes_dono`, `gabi.rotas.contagens`, `gabi.rotas.dinheiro`, `gabi.rotas.gastos`
+- **Colunas** (13): `id`*, `externo_id`, `instituicao`, `tipo`, `apelido`, `pj`, `estado`, `excluido_em`, `titular`, `limite_centavos`, `disponivel_centavos`, `vencimento_fatura`, `usuarios` (`*` = chave primária)
+- **Lida por:** `gabi.avisos`, `gabi.cobrar.a_receber`, `gabi.cobrar.receber_manual`, `gabi.dinheiro.classificar`, `gabi.dinheiro.conferencia`, `gabi.dinheiro.consultas`, `gabi.dinheiro.contas_pagar`, `gabi.dinheiro.despesas_empresa`, `gabi.dinheiro.esperados`, `gabi.dinheiro.fechamento`, `gabi.dinheiro.gastador`, `gabi.dinheiro.nao_gasto`, `gabi.dinheiro.repositorio`, `gabi.dinheiro.rodar`, `gabi.dinheiro.rumo`, `gabi.dinheiro.sugestoes_agenda`, `gabi.dinheiro.sugestoes_dono`, `gabi.rotas.contagens`, `gabi.rotas.dinheiro`, `gabi.rotas.gastos`
 - **Gravada por:** `gabi.decisoes`, `gabi.dinheiro.captura`, `gabi.rotas.cadastros`
 
 ### `conta_estado`
@@ -204,7 +204,7 @@ O extrato: um lançamento por movimento, com valor em centavos, classificação 
 
 - **Colunas** (31): `id`*, `conta_id`, `externo_id`, `data`, `valor_centavos`, `descricao_original`, `estabelecimento`, `forma`, `categoria_id`, `categoria_origem`, `para_quem_id`, `para_quem_origem`, `empresa_id`, `empresa_origem`, `frente_id`, `fatura_id`, `parcela`, `parcelas`, `data_compra`, `status`, `bruto_ref`, `natureza`, `operacao`, `categoria_banco`, `moeda`, `valor_original_centavos`, `convertido`, `natureza_manual`, `natureza_regra`, `gastador_id`, `gastador_origem` (`*` = chave primária)
 - **Referências:** `gastador_id` → `pessoa`, `empresa_id` → `empresa`, `para_quem_id` → `pessoa`, `categoria_id` → `categoria`, `conta_id` → `conta`
-- **Lida por:** `gabi.avisos`, `gabi.cobrar.a_receber`, `gabi.cobrar.receber_manual`, `gabi.cobrar.recebimentos`, `gabi.dinheiro.assinaturas`, `gabi.dinheiro.conferencia`, `gabi.dinheiro.consultas`, `gabi.dinheiro.contas_pagar`, `gabi.dinheiro.despesas_empresa`, `gabi.dinheiro.esperados`, `gabi.dinheiro.favorecidos`, `gabi.dinheiro.fechamento`, `gabi.dinheiro.modelo`, `gabi.dinheiro.para_quem_fila`, `gabi.dinheiro.repositorio`, `gabi.dinheiro.rumo`, `gabi.dinheiro.sugestoes_dono`, `gabi.mcp.ferramentas_prop`, `gabi.rotas.cadastros`, `gabi.rotas.cobrar`, `gabi.rotas.contagens`, `gabi.rotas.gastos`
+- **Lida por:** `gabi.avisos`, `gabi.cobrar.a_receber`, `gabi.cobrar.receber_manual`, `gabi.dinheiro.assinaturas`, `gabi.dinheiro.conferencia`, `gabi.dinheiro.consultas`, `gabi.dinheiro.contas_pagar`, `gabi.dinheiro.despesas_empresa`, `gabi.dinheiro.esperados`, `gabi.dinheiro.favorecidos`, `gabi.dinheiro.fechamento`, `gabi.dinheiro.modelo`, `gabi.dinheiro.para_quem_fila`, `gabi.dinheiro.repositorio`, `gabi.dinheiro.rumo`, `gabi.dinheiro.sugestoes_dono`, `gabi.mcp.ferramentas_prop`, `gabi.rotas.cadastros`, `gabi.rotas.cobrar`, `gabi.rotas.contagens`, `gabi.rotas.gastos`
 - **Gravada por:** `gabi.decisoes`, `gabi.dinheiro.captura`, `gabi.dinheiro.classificar`, `gabi.dinheiro.gastador`, `gabi.dinheiro.nao_gasto`, `gabi.dinheiro.regras`, `gabi.mcp.ferramentas_agir`, `gabi.rotas.dinheiro`
 
 ### `regra`
@@ -271,21 +271,14 @@ Valor efetivo de cada linha em cada mês (`mes`, `compromisso`, `valor_centavos`
 - **Gravada por:** `gabi.dinheiro.contas_pagar`, `gabi.dinheiro.despesas`, `gabi.dinheiro.repositorio`, `gabi.importar`
 
 
-## A receber (notas e valores)
-
-### `nota_fiscal`
-Notas fiscais emitidas (NFS-e): números, tomador, valores bruto e líquido, retenções, vencimento e a situação do pagamento no Nibo.
-
-- **Colunas** (28): `id`*, `numero`, `rps_numero`, `rps_serie`, `codigo_verificacao`, `emitente_cnpj`, `emissao`, `status`, `valor_bruto_centavos`, `deducoes_centavos`, `descontos_centavos`, `tomador_nome`, `tomador_doc`, `tomador_email`, `descricao`, `retencoes`, `agendamento_id`, `vencimento`, `valor_liquido_centavos`, `nibo_pago`, `nibo_pago_centavos`, `pdf_id`, `xml_id`, `pdf_arquivo`, `xml_arquivo`, `nibo_atualizado_em`, `importado_em`, `atualizado_em` (`*` = chave primária)
-- **Lida por:** `gabi.cobrar.a_receber`, `gabi.cobrar.previsao`, `gabi.cobrar.recebimentos`, `gabi.rotas.cobrar`
-- **Gravada por:** `gabi.cobrar.notas`
+## A receber (a estimativa do Ricardo)
 
 ### `receber_manual`
-Valores a receber ditados pelo Ricardo (pagador, valor, vencimento).
+O que o Ricardo estimou receber (pagador, valor, vencimento). Única fonte de entradas previstas, além dos recorrentes do extrato; o Open Finance só confirma se entrou crédito.
 
 - **Colunas** (11): `id`*, `pagador`, `valor_centavos`, `vencimento`, `conta`, `observacao`, `estado`, `lancamento_id`, `criado_em`, `quem`, `atualizado_em` (`*` = chave primária)
 - **Referências:** `lancamento_id` → `lancamento`
-- **Lida por:** `gabi.cobrar.a_receber`, `gabi.cobrar.recebimentos`
+- **Lida por:** `gabi.cobrar.a_receber`
 - **Gravada por:** `gabi.cobrar.receber_manual`
 
 ### `receber_manual_proposta`
@@ -294,15 +287,7 @@ Proposta de baixa de um a receber manual contra um lançamento.
 - **Colunas** (7): `id`*, `receber_id`, `lancamento_id`, `confianca`, `motivo`, `estado`, `criado_em` (`*` = chave primária)
 - **Referências:** `lancamento_id` → `lancamento`, `receber_id` → `receber_manual`
 - **Lida por:** `gabi.cobrar.a_receber`
-- **Gravada por:** `gabi.cobrar.receber_manual`, `gabi.cobrar.recebimentos`
-
-### `recebimento_nota`
-Proposta ou vínculo entre uma nota e o lançamento que a pagou (confiança, motivo, estado).
-
-- **Colunas** (7): `id`*, `nota_id`, `lancamento_id`, `confianca`, `motivo`, `estado`, `criado_em` (`*` = chave primária)
-- **Referências:** `lancamento_id` → `lancamento`, `nota_id` → `nota_fiscal`
-- **Lida por:** `gabi.cobrar.a_receber`, `gabi.cobrar.previsao`, `gabi.rotas.cobrar`
-- **Gravada por:** `gabi.cobrar.receber_manual`, `gabi.cobrar.recebimentos`
+- **Gravada por:** `gabi.cobrar.receber_manual`
 
 
 ## Resíduo do corte (ficam por decisão)

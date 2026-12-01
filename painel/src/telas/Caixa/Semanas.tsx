@@ -33,7 +33,7 @@ export function Semanas() {
               { codigo: "SM-02", rotulo: "Saídas realizadas", fontes: [FONTE.extrato()], base: `débitos do extrato em ${reais.length} semanas`, valor: <Valor valor={saidas} /> },
               { codigo: "SM-03", rotulo: "Líquido no período", fontes: [FONTE.extrato()], base: "entradas − saídas realizadas", valor: <Valor valor={entradas - saidas} />,
                 carimbo: entradas - saidas < 0 ? { tipo: "erro", texto: "saiu mais" } : undefined },
-              { codigo: "SM-04", rotulo: `Saldo projetado em ${d.semanas.filter((s) => s.projecao).length} semanas`, estado: "projecao", base: "saldo conferido + o que vence e o que deve entrar", fontes: [FONTE.extrato("saldo conferido de hoje"), FONTE.despesas(), FONTE.planilha("contas a pagar"), FONTE.notas("entradas previstas (notas a vencer)")],
+              { codigo: "SM-04", rotulo: `Saldo projetado em ${d.semanas.filter((s) => s.projecao).length} semanas`, estado: "projecao", base: "saldo conferido + o que vence e o que deve entrar", fontes: [FONTE.extrato("saldo conferido de hoje"), FONTE.despesas(), FONTE.planilha("contas a pagar"), FONTE.estimativa("entradas previstas (o que você estimou)")],
                 valor: ultima?.saldo ? <Valor valor={ultima.saldo} /> : <span className="suave">—</span> },
             ]} />
             <Bloco titulo="Entradas e saídas por semana" nota="clique numa semana (ou Enter sobre ela) para ver os lançamentos">

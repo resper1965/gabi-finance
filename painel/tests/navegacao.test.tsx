@@ -18,7 +18,7 @@ test("o menu só tem áreas financeiras, na ordem final", () => {
   const abas = (id: string) => areas.find((a) => a.id === id)!.abas.map(([aba]) => aba);
   expect(abas("caixa")).toEqual(["contas", "projecao", "fluxo", "visao"]);
   expect(abas("gastos")).toEqual(["lanc", "destino", "cartao", "parcelas", "assin"]);
-  expect(abas("cobrar")).toEqual(["areceber", "notas"]);
+  expect(abas("cobrar")).toEqual(["areceber"]);
   expect(abas("cadastros")).toEqual(["cadastros", "despesas"]);
   expect(abas("gabi")).toEqual(["agentes"]);
 });

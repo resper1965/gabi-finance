@@ -5,10 +5,10 @@ import datetime as dt
 import logging
 from zoneinfo import ZoneInfo
 
+from gabi.cobrar.a_receber import a_receber_do_mes
 from gabi.dinheiro import analise, contas_pagar
 from gabi.dinheiro.conciliacao import CONFIRMADO
 from gabi.dinheiro.desvio import fora_do_normal
-from gabi.dinheiro.esperados import entradas_esperadas
 from gabi.dinheiro.projecao import projetar
 from gabi.dinheiro.repositorio import FonteAnalise
 
@@ -17,7 +17,7 @@ BRT = ZoneInfo("America/Sao_Paulo")
 LIMITE_ITENS = 12
 LEITURA_VELHA_HORAS = 6
 LIMITE_DESVIOS = 3
-AVISO_ENTRADAS = "Entradas: só as notas (NFS-e) previstas contam; o resto não entra na previsão."
+AVISO_ENTRADAS = "Entradas: só o que você estimou a receber, com data a vir, conta; o resto não entra na previsão."
 
 
 def _brl(centavos: int) -> str:
@@ -86,9 +86,9 @@ def _previsao_diaria(proj: list[dict]) -> str:
 
 
 def _a_receber_atrasado(con, hoje: dt.date) -> list[str]:
-    """Entradas que o extrato mostra como normais (últimos 5 meses) e já deveriam ter caído este mês."""
-    atrasadas = [e for e in entradas_esperadas(con, hoje) if e["atrasada"]]
-    linhas = [f"• ⚠️ A receber atrasado: {e['pagador']} ~{_brl(e['valor_centavos'])} (costuma cair até o dia {e['dia_limite']})" for e in atrasadas[:5]]
+    """O que o Ricardo estimou receber e já passou da data sem cair no extrato (vencimento mais antigo primeiro)."""
+    atrasadas = sorted((m for m in a_receber_do_mes(con, hoje)["manuais"] if m["situacao"] == "atrasado" and m["vencimento"]), key=lambda m: (m["vencimento"], m["id"]))
+    linhas = [f"• ⚠️ A receber atrasado: {m['pagador']} {_brl(m['esperado_centavos'])} (venceu em {_dm(dt.date.fromisoformat(m['vencimento']))})" for m in atrasadas[:5]]
     if len(atrasadas) > 5:
         linhas.append(f"• +{len(atrasadas) - 5} a receber atrasados")
     return linhas

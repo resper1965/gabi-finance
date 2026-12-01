@@ -26,6 +26,8 @@ def test_horas_batem_com_o_timer_instalado():
 # ---------------- frescor por fonte (fontes sem conferência) ----------------
 import pytest  # noqa: E402
 
+pytestmark = pytest.mark.usefixtures("fonte_diaria")  # as regras do envelope valem para qualquer fonte; a de produção tem teste próprio (test_envelope_producao.py)
+
 from gabi.db import conectar, migrar  # noqa: E402
 from gabi.envelope import envelope  # noqa: E402
 
@@ -51,7 +53,7 @@ def _estados(env):
 
 def _producao(con):
     _r(con, "open-finance", 2, conferida=1)
-    _r(con, "notas-nibo", 3)
+    _r(con, "fonte-diaria", 3)
 
 
 def test_producao_fontes_sem_conferencia_nao_geram_falso_alarme(con):
@@ -59,32 +61,32 @@ def test_producao_fontes_sem_conferencia_nao_geram_falso_alarme(con):
     e = envelope(con, None, AGORA)
     assert e["desatualizado"] is False
     assert e["dados_ate"] is not None
-    assert _estados(e) == {"notas-nibo": "ok", "open-finance": "ok"}
+    assert _estados(e) == {"fonte-diaria": "ok", "open-finance": "ok"}
 
 
-def test_nibo_com_50h_esta_parada_e_desatualiza(con):
+def test_fonte_diaria_com_50h_esta_parada_e_desatualiza(con):
     _producao(con)
-    con.execute("delete from rodada where fonte='notas-nibo'")
-    _r(con, "notas-nibo", 50)
+    con.execute("delete from rodada where fonte='fonte-diaria'")
+    _r(con, "fonte-diaria", 50)
     e = envelope(con, None, AGORA)
-    assert _estados(e)["notas-nibo"] == "parada"
+    assert _estados(e)["fonte-diaria"] == "parada"
     assert e["desatualizado"] is True
 
 
-def test_nibo_ultima_tentativa_com_erro(con):
+def test_fonte_diaria_ultima_tentativa_com_erro(con):
     _producao(con)
-    _r(con, "notas-nibo", 1, status="erro")
+    _r(con, "fonte-diaria", 1, status="erro")
     e = envelope(con, None, AGORA)
-    assert _estados(e)["notas-nibo"] == "erro"
+    assert _estados(e)["fonte-diaria"] == "erro"
     assert e["desatualizado"] is True
 
 
 def test_fonte_que_nunca_rodou_ok_fica_nao_conferida_e_desatualiza(con):
     _producao(con)
-    con.execute("delete from rodada where fonte='notas-nibo'")
-    _r(con, "notas-nibo", 1, status="rodando")
+    con.execute("delete from rodada where fonte='fonte-diaria'")
+    _r(con, "fonte-diaria", 1, status="rodando")
     e = envelope(con, None, AGORA)
-    assert _estados(e)["notas-nibo"] == "nao_conferida"
+    assert _estados(e)["fonte-diaria"] == "nao_conferida"
     assert e["desatualizado"] is True and e["dados_ate"] is None
 
 
@@ -107,8 +109,8 @@ def test_banco_novo_so_com_open_finance_lista_as_esperadas_como_nao_conferidas(c
     _r(con, "open-finance", 1, conferida=1)
     e = envelope(con, None, AGORA)
     assert e["desatualizado"] is True
-    assert _estados(e) == {"notas-nibo": "nao_conferida", "open-finance": "ok"}
-    _r(con, "notas-nibo", 1)
+    assert _estados(e) == {"fonte-diaria": "nao_conferida", "open-finance": "ok"}
+    _r(con, "fonte-diaria", 1)
     e = envelope(con, None, AGORA)
     assert e["desatualizado"] is False and set(_estados(e).values()) == {"ok"}
 
@@ -137,9 +139,9 @@ def test_toda_fonte_registrada_no_codigo_esta_declarada_em_FONTES():
 
 def test_limite_diario_e_30h(con):
     _producao(con)
-    con.execute("delete from rodada where fonte='notas-nibo'")
-    _r(con, "notas-nibo", 31)
-    assert _estados(envelope(con, None, AGORA))["notas-nibo"] == "parada"
+    con.execute("delete from rodada where fonte='fonte-diaria'")
+    _r(con, "fonte-diaria", 31)
+    assert _estados(envelope(con, None, AGORA))["fonte-diaria"] == "parada"
 
 
 def test_open_finance_conferida_ha_4_dias_manda_no_dados_ate(con):
@@ -176,7 +178,7 @@ def test_fontes_cortadas_nao_sao_esperadas_nem_desatualizam(con):
     cortadas = {"exames", "reembolso-saude", "trabalho", "escuta", "comprovantes-paperless"}
     assert not cortadas & set(ESPERADAS) and not cortadas & set(FONTES)
     _r(con, "open-finance", 1, conferida=1)
-    _r(con, "notas-nibo", 1)
+    _r(con, "fonte-diaria", 1)
     e = envelope(con, None, AGORA)
     assert e["desatualizado"] is False and not cortadas & set(_estados(e))
 
@@ -184,11 +186,11 @@ def test_fontes_cortadas_nao_sao_esperadas_nem_desatualizam(con):
 def test_rodadas_antigas_de_fontes_cortadas_nao_aparecem_na_lista(con):
     """O banco de produção guarda rodadas antigas de trabalho, comprovantes, exames, escuta: elas não podem virar 'a fonte que parou' na faixa."""
     _r(con, "open-finance", 1, conferida=1)
-    _r(con, "notas-nibo", 1)
+    _r(con, "fonte-diaria", 1)
     for f in ("trabalho", "comprovantes-paperless", "exames", "reembolso-saude", "escuta"):
         _r(con, f, 200, status="erro")
     nomes = set(_estados(envelope(con, None, AGORA)))
-    assert nomes == {"open-finance", "notas-nibo"}
+    assert nomes == {"open-finance", "fonte-diaria"}
 
 
 def test_agenda_e_correio_do_banco_copiado_nao_desatualizam_o_gabi_finance(con):
@@ -198,22 +200,22 @@ def test_agenda_e_correio_do_banco_copiado_nao_desatualizam_o_gabi_finance(con):
     for f in ("agenda", "correio", "documentos", "teams"):
         _r(con, f, 200, status="ok")
     e = envelope(con, None, AGORA)
-    assert e["desatualizado"] is False and set(_estados(e)) == {"open-finance", "notas-nibo"}
+    assert e["desatualizado"] is False and set(_estados(e)) == {"open-finance", "fonte-diaria"}
 
 
 def test_fonte_em_espera_aparece_mas_nao_deixa_desatualizado(con):
     _r(con, "open-finance", 2, conferida=1)
-    _r(con, "notas-nibo", 200, status="erro")
+    _r(con, "fonte-diaria", 200, status="erro")
     assert envelope(con, None, AGORA)["desatualizado"] is True
-    con.execute("insert into parametro(chave, valor) values ('fontes.em_espera', ?)", (json.dumps(["notas-nibo"]),))
+    con.execute("insert into parametro(chave, valor) values ('fontes.em_espera', ?)", (json.dumps(["fonte-diaria"]),))
     e = envelope(con, None, AGORA)
-    assert e["desatualizado"] is False and _estados(e)["notas-nibo"] == "em_espera"
+    assert e["desatualizado"] is False and _estados(e)["fonte-diaria"] == "em_espera"
     assert e["dados_ate"] == (AGORA - dt.timedelta(hours=2)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def test_fonte_em_espera_com_valor_estranho_e_ignorado(con):
     _r(con, "open-finance", 2, conferida=1)
-    _r(con, "notas-nibo", 200, status="erro")
+    _r(con, "fonte-diaria", 200, status="erro")
     con.execute("insert into parametro(chave, valor) values ('fontes.em_espera', ?)", ("nao é json",))
     assert envelope(con, None, AGORA)["desatualizado"] is True
 
@@ -228,10 +230,10 @@ def test_envelope_fontes_vazias_nunca_desatualizado(con):
 
 def test_envelope_fontes_filtradas(con):
     _producao(con)
-    _r(con, "notas-nibo", 1)
+    _r(con, "fonte-diaria", 1)
     _sync(con, Itau=(AGORA - dt.timedelta(hours=50)).isoformat())
-    e = envelope(con, None, AGORA, fontes=("notas-nibo",))
-    assert [f["nome"] for f in e["fontes"]] == ["notas-nibo"]
+    e = envelope(con, None, AGORA, fontes=("fonte-diaria",))
+    assert [f["nome"] for f in e["fontes"]] == ["fonte-diaria"]
     assert e["dados_ate"] == (AGORA - dt.timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
     assert e["desatualizado"] is False and "bancos_antigos" not in e  # banco antigo é dado do open-finance: fora do recorte
 
@@ -250,4 +252,4 @@ def test_envelope_padrao_inalterado(con):
     _sync(con, Itau=(AGORA - dt.timedelta(hours=26)).isoformat())
     e = envelope(con, {"x": 1}, AGORA)
     assert envelope(con, {"x": 1}, AGORA, fontes=None) == e
-    assert [f["nome"] for f in e["fontes"]] == ["notas-nibo", "open-finance"] and "bancos_antigos" in e
+    assert [f["nome"] for f in e["fontes"]] == ["fonte-diaria", "open-finance"] and "bancos_antigos" in e

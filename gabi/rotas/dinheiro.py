@@ -8,6 +8,7 @@ import json
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
+from gabi.cobrar.a_receber import a_receber_do_mes
 from gabi.db import conectar
 from gabi.dinheiro import analise, consultas, contas_pagar as cp, gastador, nao_gasto, regras as rg, repositorio
 from gabi.dinheiro.projecao import projetar
@@ -79,7 +80,7 @@ def _serie_saldo(con, hoje: dt.date, dias: int, conta: str | None):
 
 @router.get("/caixa/projecao")
 def caixa_projecao(request: Request, dias: int = 30):
-    """Saldo projetado dia a dia (hoje até 90 dias): saldo atual, saídas de compromissos e faturas, entradas de NFS-e a vencer e recorrentes."""
+    """Saldo projetado dia a dia (hoje até 90 dias): saldo atual, saídas de compromissos e faturas, entradas que o Ricardo estimou (a receber com data a vir)."""
     if not 1 <= dias <= 90:
         raise erro(400, "requisicao_invalida", "dias deve estar entre 1 e 90")
     con = _con(request)
@@ -91,7 +92,7 @@ def caixa_projecao(request: Request, dias: int = 30):
         dados = {"saldo_inicial": formatar(inicial),
                  "dias": [{"dia": d["dia"], "entradas": formatar(d["entradas_centavos"]), "saidas": formatar(d["saidas_centavos"]), "saldo": formatar(d["saldo_centavos"])} for d in serie],
                  "menor_saldo": {"dia": menor["dia"], "saldo": formatar(menor["saldo_centavos"])},
-                 "aviso": "Entradas só de notas ainda não vencidas e contratos recorrentes; o Nibo é defasado, então nota vencida e não baixada fica na fila de conferência e não entra."}
+                 "aviso": "Entradas só do que você estimou a receber (valor, data e pagador) com data a vir; o que já venceu e não caiu no extrato não entra."}
         return envelope(con, dados, agora=agora)
     finally:
         con.close()
@@ -131,7 +132,7 @@ def caixa_resumo(request: Request, periodo: str = "mes", conta: str | None = Non
                 ("sugestoes_pendentes", n_sug, "sugestão da Gabi para você revisar", "sugestões da Gabi para você revisar", "/regras")]:
             if qtd:
                 atencao.append({"tipo": tipo, "quantidade": qtd, "texto": f"{qtd} {um if qtd == 1 else varios}", "rota": rota})
-        dados = {"kpis": {"saldo": formatar(saldo), "a_pagar_7_dias": formatar(a_pagar), "a_receber": None,
+        dados = {"kpis": {"saldo": formatar(saldo), "a_pagar_7_dias": formatar(a_pagar), "a_receber": formatar(a_receber_do_mes(con, hoje)["totais"]["manuais"]["falta_centavos"]),
                           "faturas_abertas": formatar(cx.faturas_abertas_centavos), "assinaturas_mes": formatar(rol["total_mensal_centavos"])},
                  "detalhe": {"saldo_por_conta": [{"apelido": c["apelido"], "saldo": formatar(c["saldo_centavos"])} for c in contas],
                              "a_pagar_contas": sum(len(agenda[g]) for g in ("atrasadas", "hoje", "proximas")), "a_pagar_vencidas": len(agenda["atrasadas"]),

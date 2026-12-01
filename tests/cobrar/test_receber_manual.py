@@ -144,6 +144,16 @@ def test_propoe_valor_mais_ou_menos_1_por_cento_e_pagador_no_descritivo(con):
     assert c not in por and all(p["receber_id"] == r["id"] and p["estado"] == "proposto" for p in props(con))
 
 
+def test_transferencia_propria_nao_e_recurso_novo_e_nao_gera_proposta(con):
+    """Regra do Ricardo (01/12/2026): transferência entre contas dele não é entrada. Crédito `neutro` nunca casa com um a receber."""
+    reg(con, pagador="Família Reis", valor="1000,00", vencimento="2026-10-26")
+    neutro, real = credito(con, 100000), credito(con, 100000)
+    con.execute("update lancamento set natureza='neutro' where id=?", (neutro,))
+    con.execute("update lancamento set natureza='caixa' where id=?", (real,))
+    assert propor(con) == 1
+    assert [p["lancamento_id"] for p in props(con)] == [real]
+
+
 def test_sem_pagador_no_descritivo_nao_propoe(con):
     reg(con, pagador="Família Reis", valor="1000,00")
     credito(con, 100000, desc="PIX RECEBIDO OUTRA PESSOA")
@@ -180,12 +190,9 @@ def test_conta_fora_do_caixa_unico_nao_propoe(con):
     assert propor(con) == 0
 
 
-def test_credito_ja_confirmado_para_nota_ou_manual_nao_propoe(con):
+def test_credito_ja_confirmado_para_outro_a_receber_nao_propoe(con):
     r = reg(con, pagador="Família Reis", valor="1000,00")
-    l1, l2, l3 = credito(con), credito(con), credito(con)
-    con.execute("insert into nota_fiscal(id, numero, emissao, status, valor_bruto_centavos, importado_em, atualizado_em) values ('n1','1','2026-10-01','autorizada',100000,'x','x')")
-    nid = "n1"
-    con.execute("insert into recebimento_nota(nota_id, lancamento_id, confianca, motivo, estado, criado_em) values (?,?,1,'m','confirmado','t')", (nid, l1))
+    l2, l3 = credito(con), credito(con)
     outro = reg(con, pagador="Outro Pagador", valor="1000,00")
     con.execute("insert into receber_manual_proposta(receber_id, lancamento_id, confianca, motivo, estado, criado_em) values (?,?,1,'m','confirmado','t')", (outro["id"], l2))
     assert propor(con) == 1
@@ -233,33 +240,6 @@ def test_cancelado_ou_recebido_nao_propoe(con):
     con.execute("update receber_manual set estado='recebido' where id=?", (r2["id"],))
     credito(con)
     assert propor(con) == 0
-
-
-def _nota_proposta(con, lid):
-    con.execute("insert or ignore into nota_fiscal(id, numero, emissao, status, valor_bruto_centavos, valor_liquido_centavos, tomador_nome, vencimento, importado_em, atualizado_em) "
-                "values ('n9','9','2026-10-01','autorizada',100000,100000,'FAMILIA REIS','2026-10-26','x','x')")
-    return con.execute("insert into recebimento_nota(nota_id, lancamento_id, confianca, motivo, criado_em) values ('n9',?,0.8,'m','t')", (lid,)).lastrowid
-
-
-def test_confirmar_manual_rejeita_proposta_de_nota_do_mesmo_credito(con):
-    reg(con, pagador="Família Reis", valor="1000,00")
-    l = credito(con)
-    propor(con)
-    nid = _nota_proposta(con, l)
-    confirmar(con, props(con)[0]["id"], "ricardo")
-    assert con.execute("select estado from recebimento_nota where id=?", (nid,)).fetchone()[0] == "rejeitado"
-
-
-def test_credito_confirmado_no_manual_nao_e_proposto_para_nota(con):
-    from gabi.cobrar.recebimentos import propor_recebimentos
-    reg(con, pagador="Família Reis", valor="1000,00")
-    l = credito(con)
-    propor(con)
-    confirmar(con, props(con)[0]["id"], "ricardo")
-    _nota_proposta(con, credito(con))  # só para criar a nota
-    con.execute("delete from recebimento_nota")
-    propor_recebimentos(con)
-    assert [r["lancamento_id"] for r in con.execute("select lancamento_id from recebimento_nota")] and l not in [r["lancamento_id"] for r in con.execute("select lancamento_id from recebimento_nota")]
 
 
 # ---- bloco "manuais" de a_receber_do_mes ----

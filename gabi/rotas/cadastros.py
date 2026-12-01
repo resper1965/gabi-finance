@@ -145,7 +145,7 @@ def _pessoa_existe(con, pid) -> bool:
 # ---------------- categorias ----------------
 class Categorias:
     def _ser(self, r):
-        return {"id": r["id"], "nome": r["nome"], "pai_id": r["pai_id"], "nibo_category_id": r["nibo_category_id"], "dono_padrao": r["dono_padrao"], "excluido_em": r["excluido_em"]}
+        return {"id": r["id"], "nome": r["nome"], "pai_id": r["pai_id"], "dono_padrao": r["dono_padrao"], "excluido_em": r["excluido_em"]}
 
     def listar(self, con, busca, incluir):
         sql = "select * from categoria where 1=1" + ("" if incluir else " and excluido_em is null")
@@ -177,23 +177,22 @@ class Categorias:
         return pai
 
     def criar(self, con, corpo, quem, tipo):
-        _so(corpo, {"nome", "pai_id", "nibo_category_id"})
-        nome, pai, nibo = _texto(corpo, "nome", True), self._pai(con, corpo), _texto(corpo, "nibo_category_id")
+        _so(corpo, {"nome", "pai_id"})
+        nome, pai = _texto(corpo, "nome", True), self._pai(con, corpo)
 
         def fazer():
-            cid = con.execute("insert into categoria(nome, pai_id, nibo_category_id) values (?,?,?)", (nome, pai, nibo or None)).lastrowid
+            cid = con.execute("insert into categoria(nome, pai_id) values (?,?)", (nome, pai)).lastrowid
             _auditar(con, quem, tipo, cid, "criada")
             return cid
         return self.obter(con, _tx(con, fazer))
 
     def atualizar(self, con, id_, corpo, quem, tipo):
         atual = self.obter(con, id_)
-        _so(corpo, {"nome", "pai_id", "nibo_category_id", "dono_padrao"})
+        _so(corpo, {"nome", "pai_id", "dono_padrao"})
         if not corpo:
             raise erro(400, "requisicao_invalida", "informe ao menos um campo")
         nome = _texto(corpo, "nome", True) if "nome" in corpo else atual["nome"]
         pai = self._pai(con, corpo, atual["id"]) if "pai_id" in corpo else atual["pai_id"]
-        nibo = (_texto(corpo, "nibo_category_id") or None) if "nibo_category_id" in corpo else atual["nibo_category_id"]
         dono = atual["dono_padrao"]
         if "dono_padrao" in corpo:
             dono = corpo["dono_padrao"]
@@ -201,7 +200,7 @@ class Categorias:
                 raise erro(400, "requisicao_invalida", f"dono_padrao={dono!r} não é uma pessoa cadastrada")
 
         def fazer():
-            con.execute("update categoria set nome=?, pai_id=?, nibo_category_id=?, dono_padrao=? where id=?", (nome, pai, nibo, dono, atual["id"]))
+            con.execute("update categoria set nome=?, pai_id=?, dono_padrao=? where id=?", (nome, pai, dono, atual["id"]))
             _auditar(con, quem, tipo, atual["id"], "alterada")
         _tx(con, fazer)
         return self.obter(con, id_)
@@ -221,7 +220,7 @@ class Contas:
     def _ser(self, r):
         return {"id": r["id"], "externo_id": r["externo_id"], "instituicao": r["instituicao"], "tipo": r["tipo"], "apelido": r["apelido"],
                 "pj": bool(r["pj"]), "estado": r["estado"], "titular": r["titular"], "limite": None if r["limite_centavos"] is None else formatar(r["limite_centavos"]),
-                "nibo_account_id": r["nibo_account_id"], "usuarios": json.loads(r["usuarios"]) if r["usuarios"] else [],
+                "usuarios": json.loads(r["usuarios"]) if r["usuarios"] else [],
                 "origem": "manual" if str(r["externo_id"]).startswith("manual-") else "open_finance",
                 "excluido_em": r["excluido_em"]}
 
@@ -261,7 +260,7 @@ class Contas:
 
     def atualizar(self, con, id_, corpo, quem, tipo):
         atual = self._linha(con, id_)
-        _so(corpo, {"apelido", "estado", "pj", "nibo_account_id", "usuarios"})  # instituição e tipo vêm da fonte e não se editam
+        _so(corpo, {"apelido", "estado", "pj", "usuarios"})  # instituição e tipo vêm da fonte e não se editam
         if not corpo:
             raise erro(400, "requisicao_invalida", "informe ao menos um campo")
         if "estado" in corpo and corpo["estado"] not in ESTADOS_CONTA:
@@ -275,11 +274,11 @@ class Contas:
                 raise erro(400, "requisicao_invalida", "usuarios deve ser uma lista, sem repetição, de pessoas cadastradas")
             usuarios = json.dumps(u, ensure_ascii=False) if u else None
         vals = {"apelido": _texto(corpo, "apelido", True) if "apelido" in corpo else atual["apelido"], "estado": corpo.get("estado", atual["estado"]),
-                "pj": int(corpo["pj"]) if "pj" in corpo else atual["pj"], "nibo_account_id": _texto(corpo, "nibo_account_id") if "nibo_account_id" in corpo else atual["nibo_account_id"],
+                "pj": int(corpo["pj"]) if "pj" in corpo else atual["pj"],
                 "usuarios": usuarios}
 
         def fazer():
-            con.execute("update conta set apelido=?, estado=?, pj=?, nibo_account_id=?, usuarios=? where id=?", (*vals.values(), atual["id"]))
+            con.execute("update conta set apelido=?, estado=?, pj=?, usuarios=? where id=?", (*vals.values(), atual["id"]))
             if usuarios != atual["usuarios"]:  # portadores mudaram: quem gastou automático desta conta se refaz já (a indicação do Ricardo fica)
                 gastador.preencher(con, [r[0] for r in con.execute("select id from lancamento where conta_id=?", (atual["id"],))])
             _auditar(con, quem, tipo, atual["id"], "alterada")
@@ -465,37 +464,6 @@ def equivalencia_excluir(origem: str, request: Request, ident: Identidade = Depe
 
 
 # ---------------- CRUD genérico ----------------
-# ---------------- cobrança: sócio do Nibo e liberação de dado sensível (Fase 2) ----------------
-@router.get("/nibo")
-def nibo_ler(request: Request):
-    """Parâmetros do Nibo: id do sócio (stakeholder) usado no lote diário."""
-    con = _con(request)
-    try:
-        r = con.execute("select valor from parametro where chave='nibo_socio_id'").fetchone()
-        return envelope(con, {"socio_id": json.loads(r["valor"]) if r else None}, agora=_agora(request))
-    finally:
-        con.close()
-
-
-@router.put("/nibo")
-async def nibo_definir(request: Request, ident: Identidade = Depends(exigir("boss"))):
-    """Define o id do sócio no Nibo (stakeholderId), necessário para o lote "Lançar na PJ"."""
-    corpo = _corpo(await _json(request))
-    _so(corpo, {"socio_id"})
-    socio = _texto(corpo, "socio_id", True)
-    con = _con(request)
-    try:
-        def fazer():
-            con.execute("insert into parametro(chave, valor) values ('nibo_socio_id', ?) on conflict(chave) do update set valor=excluded.valor", (json.dumps(socio),))
-            _auditar(con, ident.login, "nibo", "socio_id", "definido")
-        _tx(con, fazer)
-        return envelope(con, {"socio_id": socio}, agora=_agora(request))
-    finally:
-        con.close()
-
-
-
-
 @router.get("/{tipo}")
 def listar(tipo: str, request: Request, busca: str | None = None, incluir_excluidos: bool = False):
     """Lista um cadastro: empresas, contas, pessoas, compromissos ou categorias."""

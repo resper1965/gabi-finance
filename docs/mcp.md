@@ -55,7 +55,7 @@ Entradas e saídas recorrentes aprendidas dos últimos 6 meses (valor médio, di
 - **Escopo:** `fin`
 - **Entrada:** `mes:string` (`*` = obrigatório)
 
-O que o Ricardo tem a receber no mês (`AAAA-MM`; vazio é o mês corrente): pagadores recorrentes, notas fiscais e `manuais` (valores lançados pelo Ricardo no chat ou no painel; negativo = desconto/adiantamento, entra em `totais.manuais`), com situação (recebido, a receber, atrasado) e valores em reais. Só leitura.
+O que o Ricardo tem a receber no mês (`AAAA-MM`; vazio é o mês corrente): `manuais` (a estimativa do Ricardo, lançada no chat ou no painel: valor, data e pagador; negativo = desconto/adiantamento, entra em `totais.manuais`), com situação (recebido, a receber, atrasado) e valores em reais. Só leitura.
 
 ### `despesas_por_empresa`
 - **Escopo:** `fin`
@@ -85,7 +85,7 @@ Agenda financeira pronta para o celular, entregar exatamente como vem: atrasadas
 - **Escopo:** `fin`
 - **Entrada:** `dias:integer` (`*` = obrigatório)
 
-O que vai virar problema (só dados locais): `caixa` (primeiro dia em que o saldo projetado fica negativo, saldo mínimo e o dia dele; `null` se nunca fica) e `a_receber_atrasado` (atrasado há 10 dias ou mais). `ha_alerta` diz se vale avisar o Ricardo sem ele perguntar. A previsão só conta entradas de NFS-e previstas. Só leitura.
+O que vai virar problema (só dados locais): `caixa` (primeiro dia em que o saldo projetado fica negativo, saldo mínimo e o dia dele; `null` se nunca fica) e `a_receber_atrasado` (atrasado há 10 dias ou mais). `ha_alerta` diz se vale avisar o Ricardo sem ele perguntar. A previsão só conta entradas do que o Ricardo estimou (`receber_manual` com data a vir), e o alerta de atraso olha as estimativas que passaram da data sem cair no extrato. Só leitura.
 
 ### `resumo_manha`
 - **Escopo:** `trabalho`

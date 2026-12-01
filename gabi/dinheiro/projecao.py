@@ -1,13 +1,12 @@
 """Saldo projetado do caixa, dia a dia: saldo de hoje (contas BANK liberadas) + entradas previstas − saídas previstas. Consome:
-contas_pagar (caixa_unico, faturas_abertas), cobrar.previsao, db (compromisso, fatura).
+contas_pagar (caixa_unico, faturas_abertas), db (compromisso, fatura, receber_manual).
 
 Saídas: compromissos aberto/atrasado (atrasados saem hoje) e débito automático (`forma`) no dia; fatura de cartão aberta só se ainda não
-for um compromisso (não conta duas vezes). Entradas: SÓ o `a_vencer` e o `projetado` da previsão de NFS-e (valor líquido); nota vencida
-e não baixada fica na fila de conferência e nunca entra aqui (o Nibo é defasado). Tudo em centavos inteiros (R7)."""
+for um compromisso (não conta duas vezes). Entradas: SÓ o que o Ricardo estimou (`receber_manual` aberto, valor positivo, com data de vencimento dentro do horizonte); sem data
+ou já vencido e não recebido não entra (não há como saber o dia). O Open Finance confirma depois; transferência entre contas dele não é entrada. Tudo em centavos inteiros (R7)."""
 import datetime as dt
 import json
 
-from gabi.cobrar.previsao import previsao
 from gabi.dinheiro import contas_pagar
 
 SAIDA_COM_ATRASO = {"aberto", "atrasado"}   # vencidos viram saída de hoje; débito automático (`forma`) só no dia, já debitado se a data passou
@@ -46,10 +45,8 @@ def projetar(con, hoje: dt.date, dias: int = 30) -> list[dict]:
             continue
         somar(saidas, max(dt.date.fromisoformat(f["vencimento"][:10]), hoje), f["total_centavos"])
 
-    for mes in previsao(con, hoje, meses=dias // 28 + 2)["meses"]:
-        for bloco in ("a_vencer", "projetado"):
-            for n in mes[bloco]["notas"]:
-                somar(entradas, dt.date.fromisoformat(n["vencimento"]), n["liquido_centavos"] or 0)
+    for m in con.execute("select vencimento, valor_centavos from receber_manual where estado='aberto' and valor_centavos>0 and vencimento is not null and vencimento<>''"):
+        somar(entradas, dt.date.fromisoformat(m["vencimento"][:10]), m["valor_centavos"])
 
     saldo = contas_pagar.caixa_unico(con, hoje).saldo_centavos
     saida = []

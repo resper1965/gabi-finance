@@ -54,19 +54,19 @@ def test_resumo_nao_traz_agenda_nem_email_mesmo_com_dado_no_banco(tmp_path):
     assert "Saldo: sem leitura" in txt and "📅" not in txt and "📧" not in txt and "⭐" not in txt
 
 
-def test_resumo_desatualizado_nomeia_a_fonte_que_causa(tmp_path):
+def test_resumo_desatualizado_nomeia_a_fonte_que_causa(tmp_path, fonte_diaria):
     c = _banco(tmp_path)
     c.execute("insert into rodada(fonte, inicio, fim, status, conferida) values ('open-finance','2026-10-10T05:00:00+00:00','2026-10-10T05:00:30+00:00','ok',1)")
-    c.execute("insert into rodada(fonte, inicio, fim, status) values ('notas-nibo','2026-10-01T05:00:00+00:00','2026-10-01T05:00:30+00:00','ok')")
+    c.execute("insert into rodada(fonte, inicio, fim, status) values ('fonte-diaria','2026-10-01T05:00:00+00:00','2026-10-01T05:00:30+00:00','ok')")
     primeira = resumo_da_manha(c, AGORA)["linhas"][0]
-    assert primeira.startswith("⚠️") and "desatualizados" in primeira and "notas-nibo" not in primeira
+    assert primeira.startswith("⚠️") and "desatualizados" in primeira and "fonte-diaria" not in primeira
 
 
-def test_resumo_nomeia_o_banco_parado_ha_mais_de_24h(tmp_path):
+def test_resumo_nomeia_o_banco_parado_ha_mais_de_24h(tmp_path, fonte_diaria):
     import json
     c = _banco(tmp_path)
     c.execute("insert into rodada(fonte, inicio, fim, status, conferida) values ('open-finance','2026-10-10T05:00:00+00:00','2026-10-10T05:00:30+00:00','ok',1)")
-    c.execute("insert into rodada(fonte, inicio, fim, status) values ('notas-nibo','2026-10-10T05:00:00+00:00','2026-10-10T05:00:30+00:00','ok')")
+    c.execute("insert into rodada(fonte, inicio, fim, status) values ('fonte-diaria','2026-10-10T05:00:00+00:00','2026-10-10T05:00:30+00:00','ok')")
     c.execute("insert into parametro(chave, valor) values ('dinheiro.sync_banco', ?)", (json.dumps({"Itau": "2026-10-08T18:10:00Z"}),))
     linhas = resumo_da_manha(c, AGORA)["linhas"]
     assert linhas[0].startswith("⚠️") and linhas[1] == "Sem atualizar há mais de 24 h: Itau (desde 08/10 15:10)." and linhas[2] == ""

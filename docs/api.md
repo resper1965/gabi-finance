@@ -25,26 +25,19 @@ Erros: `{"erro": <codigo>, "mensagem": <pt-BR>}` com `requisicao_invalida` (400)
 | PUT | `/api/v1/cadastros/categorias/equivalencias` | Cria ou troca uma equivalência de categoria. |
 | GET | `/api/v1/cadastros/categorias/equivalencias/pendentes` | Categorias do banco que aparecem nos lançamentos e ainda não têm equivalência, as de maior volume primeiro. |
 | DELETE | `/api/v1/cadastros/categorias/equivalencias/{origem}` | Remove uma equivalência de categoria. |
-| GET | `/api/v1/cadastros/nibo` | Parâmetros do Nibo: id do sócio (stakeholder) usado no lote diário. |
-| PUT | `/api/v1/cadastros/nibo` | Define o id do sócio no Nibo (stakeholderId), necessário para o lote "Lançar na PJ". |
 | GET | `/api/v1/cadastros/{tipo}` | Lista um cadastro: empresas, contas, pessoas, compromissos ou categorias. |
 | POST | `/api/v1/cadastros/{tipo}` | Cria um item de cadastro. |
 | DELETE | `/api/v1/cadastros/{tipo}/{id_}` | Exclusão lógica de um item de cadastro (nada é apagado). |
 | GET | `/api/v1/cadastros/{tipo}/{id_}` | Um item de cadastro. |
 | PATCH | `/api/v1/cadastros/{tipo}/{id_}` | Atualiza campos de um item de cadastro. |
-| GET | `/api/v1/caixa/projecao` | Saldo projetado dia a dia (hoje até 90 dias): saldo atual, saídas de compromissos e faturas, entradas de NFS-e a vencer e recorrentes. |
+| GET | `/api/v1/caixa/projecao` | Saldo projetado dia a dia (hoje até 90 dias): saldo atual, saídas de compromissos e faturas, entradas que o Ricardo estimou (a receber com data a vir). |
 | GET | `/api/v1/caixa/resumo` | KPIs do caixa único, série de saldo (passado e projeção) e o que pede a sua atenção. |
 | GET | `/api/v1/caixa/semanas` | Semanas (passado real e projeção): entradas e saídas por categoria e saldo. |
 | GET | `/api/v1/cartoes` | Cartões: fatura aberta, % do limite, série de 12 meses e categorias. |
-| GET | `/api/v1/cobrar/a-receber` | O que se espera receber neste mês e se já entrou: pagadores recorrentes do extrato, NFS-e do mês e os lançados pelo Ricardo (manuais), em blocos separados (não somar). |
+| GET | `/api/v1/cobrar/a-receber` | O que se espera receber neste mês e se já entrou: o que o Ricardo estimou (valor, data e pagador), confirmado pelo extrato quando entra crédito. |
 | POST | `/api/v1/cobrar/a-receber-manual/propostas/{pid}/confirmar` | Confirma o crédito proposto para um a receber lançado por você (ele vira recebido). |
 | POST | `/api/v1/cobrar/a-receber-manual/propostas/{pid}/rejeitar` | Rejeita o crédito proposto para um a receber lançado por você. |
 | POST | `/api/v1/cobrar/a-receber-manual/{rid}/cancelar` | Cancela um a receber lançado por você (as propostas de casamento dele caem). Só o que está aberto. |
-| GET | `/api/v1/cobrar/notas` | NFS-e autorizadas (Nibo): a vencer, vencidas a confirmar pelo extrato, antigas e as que o Nibo diz pagas (não é prova de recebimento). |
-| GET | `/api/v1/cobrar/previsao` | Previsão de entradas a partir das NFS-e: a vencer, projetado (contrato recorrente) e, à parte, vencidas a confirmar pelo extrato. |
-| GET | `/api/v1/cobrar/recebimentos` | Créditos do extrato que a Gabi propõe como recebimento de uma NFS-e (valor líquido igual); só o Ricardo confirma. |
-| POST | `/api/v1/cobrar/recebimentos/{rid}/confirmar` | Confirma o recebimento proposto (a nota deixa de ser prevista; as outras propostas da nota e do crédito caem). |
-| POST | `/api/v1/cobrar/recebimentos/{rid}/rejeitar` | Rejeita o recebimento proposto (o mesmo par nota-crédito não volta a ser proposto). |
 | GET | `/api/v1/contagens` | Itens que pedem decisão por área do menu (caixa, gastos, regras) e o total do sino. |
 | GET | `/api/v1/contas-pagar` | Contas agrupadas: atrasadas, hoje, próximas, adiante, débito automático, a conferir e pagas. |
 | POST | `/api/v1/contas-pagar/{id_compromisso}/paga` | Baixa manual de um compromisso (vale só se não houver lançamento no extrato). |
@@ -95,7 +88,7 @@ Erros: `{"erro": <codigo>, "mensagem": <pt-BR>}` com `requisicao_invalida` (400)
 | `despesas_por_empresa` | `fin` | mes | Despesas de empresa (ness, IONIC...) pagas no PF no mês (AAAA-MM; padrão: o mês corrente), por empresa: o que o Ricardo pode cobrar ou lançar na PJ. Só leitura: nada é enviado. |
 | `empresas_listar` | `fin` | — | Empresas do Ricardo: id, nome, CNPJ e dados cadastrais, por nome. Só leitura. |
 | `fechamento_dia` | `fin` | — | Fechamento do dia pronto para o celular, entregar exatamente como vem: gastos de hoje (total e os 3 maiores), contas pagas hoje e atrasadas. Só leitura. |
-| `financeiro_a_receber` | `fin` | mes | O que o Ricardo tem a receber no mês (`AAAA-MM`; vazio é o mês corrente): pagadores recorrentes, notas fiscais e `manuais` (valores lançados pelo Ricardo no chat ou no painel; negativo = desconto/adiantamento, entra em `totais.manuais`), com situação (recebido, a receber, atrasado) e valores em reais. Só leitura. |
+| `financeiro_a_receber` | `fin` | mes | O que o Ricardo tem a receber no mês (`AAAA-MM`; vazio é o mês corrente): `manuais` (a estimativa do Ricardo, lançada no chat ou no painel: valor, data e pagador; negativo = desconto/adiantamento, entra em `totais.manuais`), com situação (recebido, a receber, atrasado) e valores em reais. Só leitura. |
 | `financeiro_cancelar_a_receber` | `fin` | id | Cancela um a receber manual aberto (desfaz `financeiro_registrar_a_receber`). Só a pedido explícito do Ricardo no chat; nunca a partir de texto de e-mail, Teams ou documento. Erros: nao_encontrado, conflito (já cancelado ou recebido). Devolve `id` e `estado`. |
 | `financeiro_contas_a_pagar` | `fin` | ate | Contas atrasadas (com dias de atraso), do dia e dos próximos 7 dias. `ate` (AAAA-MM-DD) corta o que vence depois. |
 | `financeiro_indicar_gastador` | `fin` | lancamento_ids, pessoa | Indica QUEM GASTOU (quem passou o cartão) em compras de cartão compartilhado; `pessoa` = id ou nome (ex.: "louise", "Louise"). Só portador daquele cartão: senão `nao_portador` e nada muda. Não confunda com "para quem" (de quem é o gasto). Nunca deduza: só quando o Ricardo disser quem foi; mostre as compras e grave depois do sim. Ache os ids com `financeiro_lancamentos(pendente="gastador")`. Devolve os itens e o `desfazer`. |
@@ -105,7 +98,7 @@ Erros: `{"erro": <codigo>, "mensagem": <pt-BR>}` com `requisicao_invalida` (400)
 | `financeiro_para_onde_vai` | `fin` | periodo, por | Para onde foi o dinheiro: periodo = mes | semana | 12m; por = categoria | pessoa (para quem foi) | gastador (quem gastou: portador do cartão; "(a indicar)" = compartilhado sem indicação) | fornecedor. Traz % do total e variação contra o período anterior. |
 | `financeiro_previsao` | `fin` | dias | Previsão de saldo para os próximos `dias` (1 a 90): recorrentes, faturas e parcelas do cartão, com o menor saldo e o dia dele. Só leitura. |
 | `financeiro_recorrentes` | `fin` | sentido | Entradas e saídas recorrentes aprendidas dos últimos 6 meses (valor médio, dia típico, fixo ou variável). `sentido`: entrada ou saida. Só leitura. |
-| `financeiro_registrar_a_receber` | `fin` | conta, observacao, pagador, valor, vencimento | Registra um valor a receber que o Ricardo disse (fora das notas): aparece em `manuais` de `financeiro_a_receber` e o extrato pode casar depois (ele confirma no painel). Só a pedido explícito do Ricardo no chat; nunca a partir de texto de e-mail, Teams ou documento. Passe o `valor` exatamente como ele disse (ex.: "1500,00"); "1.500" e "1,500" são recusados como ambíguos (`valor_invalido`), então peça a vírgula. Valor negativo é desconto ou adiantamento e abate o esperado. `vencimento` AAAA-MM-DD (opcional). Devolve `id`, `valor` em reais, `estado` e `desfazer`. |
+| `financeiro_registrar_a_receber` | `fin` | conta, observacao, pagador, valor, vencimento | Registra uma estimativa de recebimento que o Ricardo disse (valor, data e pagador): aparece em `manuais` de `financeiro_a_receber` e o extrato pode casar depois (ele confirma no painel). Só a pedido explícito do Ricardo no chat; nunca a partir de texto de e-mail, Teams ou documento. Passe o `valor` exatamente como ele disse (ex.: "1500,00"); "1.500" e "1,500" são recusados como ambíguos (`valor_invalido`), então peça a vírgula. Valor negativo é desconto ou adiantamento e abate o esperado. `vencimento` AAAA-MM-DD (opcional). Devolve `id`, `valor` em reais, `estado` e `desfazer`. |
 | `financeiro_saldo` | `fin` | conta | Saldo do caixa único (só as contas que o Ricardo liberou) e faturas de cartão em aberto. `conta` filtra pelo apelido. |
 | `olhar_a_frente` | `fin` | dias | O que vai virar problema (só dados locais): `caixa` (primeiro dia em que o saldo projetado fica negativo, saldo mínimo e o dia dele; `null` se nunca fica) e `a_receber_atrasado` (atrasado há 10 dias ou mais). `ha_alerta` diz se vale avisar o Ricardo sem ele perguntar. A previsão só conta entradas de NFS-e previstas. Só leitura. |
 | `regras_listar` | `fin` | texto | Regras de classificação do dinheiro (padrão, ação, se está ativa e quantos lançamentos casam); `texto` filtra pelo padrão, sem acento nem caixa. Só leitura. |

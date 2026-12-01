@@ -42,14 +42,16 @@ def test_caixa_sempre_positivo_vira_none(con, monkeypatch):
 
 
 def test_a_receber_atrasado_so_de_10_dias_ou_mais(con, monkeypatch):
-    fake = {"recorrentes": [{"pagador": "FGV", "situacao": "atrasado", "esperado_centavos": 1000_00, "dias_atraso": 12},
-                            {"pagador": "IONIC", "situacao": "atrasado", "esperado_centavos": 500_00, "dias_atraso": 3},
-                            {"pagador": "NESS", "situacao": "recebido", "esperado_centavos": 700_00, "dias_atraso": 0}],
-            "notas": [{"numero": 7, "pagador": "Bekaa", "situacao": "atrasado", "esperado_centavos": 200_00, "vencimento": "2026-10-20"},
-                      {"numero": 8, "pagador": "ORM", "situacao": "atrasado", "esperado_centavos": 90_00, "vencimento": "2026-11-05"}]}
+    """O alerta olha só o que o Ricardo estimou e passou da data sem cair: ORM (4 dias), sem data e recebido ficam fora."""
+    fake = {"manuais": [{"id": 7, "pagador": "Bekaa", "situacao": "atrasado", "esperado_centavos": 200_00, "vencimento": "2026-10-20"},
+                        {"id": 10, "pagador": "FGV", "situacao": "atrasado", "esperado_centavos": 1000_00, "vencimento": "2026-10-28"},
+                        {"id": 11, "pagador": "Recebida", "situacao": "recebido", "esperado_centavos": 700_00, "vencimento": "2026-10-01"},
+                        {"id": 8, "pagador": "ORM", "situacao": "atrasado", "esperado_centavos": 90_00, "vencimento": "2026-11-05"},
+                        {"id": 9, "pagador": "Sem data", "situacao": "atrasado", "esperado_centavos": 50_00, "vencimento": None}]}
     monkeypatch.setattr(antecipar, "a_receber_do_mes", lambda con, hoje: fake)
     r = antecipar.olhar_a_frente(con, AGORA)
     assert [(i["pagador"], i["dias_atraso"]) for i in r["a_receber_atrasado"]] == [("Bekaa", 20), ("FGV", 12)]  # mais atrasado primeiro
+    assert [i["origem"] for i in r["a_receber_atrasado"]] == ["estimativa", "estimativa"]
     assert r["ha_alerta"] is True
 
 

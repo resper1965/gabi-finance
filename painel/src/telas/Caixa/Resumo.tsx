@@ -16,7 +16,7 @@ import { useApi } from "../../lib/useApi";
 import { rotaParaTela } from "../../navegacao";
 
 interface Resumo {
-  kpis: { saldo: string; a_pagar_7_dias: string; a_receber: string | null; faturas_abertas: string; assinaturas_mes: string };
+  kpis: { saldo: string; a_pagar_7_dias: string; a_receber: string; faturas_abertas: string; assinaturas_mes: string };
   detalhe: { saldo_por_conta: { apelido: string; saldo: string }[]; a_pagar_contas: number; a_pagar_vencidas: number; cartoes_abertos: number;
              proxima_fatura: string | null; assinaturas_ativas: number; assinaturas_a_conferir: number };
   serie_saldo: Ponto[];
@@ -63,7 +63,7 @@ export function Resumo() {
         const negativas = contas.filter((c) => num(c.saldo) < 0);
         const evMenor: InfoEvidencia | null = menor && {
           codigo: "RS-06", rotulo: "Menor saldo projetado", estado: "projecao", cita: "PV-02",
-          fontes: [FONTE.extrato("saldo conferido de hoje"), FONTE.despesas("saídas previstas"), FONTE.planilha("contas a pagar"), FONTE.notas("entradas previstas (notas a vencer)")],
+          fontes: [FONTE.extrato("saldo conferido de hoje"), FONTE.despesas("saídas previstas"), FONTE.planilha("contas a pagar"), FONTE.estimativa("entradas previstas (o que você estimou)")],
           base: `o dia mais baixo até ${dataCurta(horizonte!)}`,
         };
         const achados: Achado[] = [
@@ -75,10 +75,8 @@ export function Resumo() {
             valor: <Valor valor={d.kpis.a_pagar_7_dias} />, prova: `${plural(det.a_pagar_contas, "conta", "contas")} · inclui vencidas`,
             carimbo: det.a_pagar_vencidas ? { tipo: "erro", texto: plural(det.a_pagar_vencidas, "vencida", "vencidas") } : undefined,
             acao: { rotulo: "A pagar", fazer: () => ir("caixa", "contas") } },
-          { codigo: "RS-03", rotulo: "A receber das empresas", cita: "NT-01", fontes: [FONTE.notas("notas a vencer, líquidas")],
-            estado: d.kpis.a_receber === null ? "a_conferir" : undefined,
-            valor: d.kpis.a_receber === null ? <span className="suave">—</span> : <Valor valor={d.kpis.a_receber} />,
-            prova: d.kpis.a_receber === null ? "sem valor: aparece quando o Nibo estiver ligado" : "notas a vencer, líquidas",
+          { codigo: "RS-03", rotulo: "A receber (sua estimativa)", fontes: [FONTE.estimativa("o que você estimou e ainda não entrou")],
+            valor: <Valor valor={d.kpis.a_receber} />, prova: "valor, data e pagador estimados por você; o extrato confirma quando entra",
             acao: { rotulo: "A receber", fazer: () => ir("cobrar", "areceber") } },
           { codigo: "RS-04", rotulo: "Fatura aberta · cartões", cita: "CT-01…", fontes: [FONTE.extrato("faturas abertas dos cartões liberados")], valor: <Valor valor={d.kpis.faturas_abertas} />,
             prova: `${plural(det.cartoes_abertos, "cartão", "cartões")}${det.proxima_fatura ? ` · a próxima vence em ${dataCurta(det.proxima_fatura)}` : ""}`,

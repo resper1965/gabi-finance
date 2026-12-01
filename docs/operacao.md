@@ -8,19 +8,17 @@ Tudo é `systemd`. Os serviços ficam de pé o tempo todo; o resto são tarefas 
 
 | Unidade | O que faz | Quando | Rede | Segredo (em `/etc/gabi-finance/`) |
 |---|---|---|---|---|
-| `gabi-finance-fontes.service` | Ponte do Nibo: o único processo com rede e o token do Nibo; fala por socket Unix | sempre ligado | sim (Nibo) | `nibo.env` (`NIBO_TOKEN`) |
 | `gabi-finance-api.service` | API e painel, em socket Unix (`/run/gabi-finance/api.sock`) atrás do `tailscale serve` | sempre ligado | não | nenhum |
 | `gabi-finance-mcp.service` | Servidor MCP em `127.0.0.1:8082` | sempre ligado | só local | nenhum (tokens ficam hasheados no banco) |
 | `gabi-finance-saldos.timer` | Saldos das contas (`gabi.dinheiro.rodar saldos`) | de hora em hora, aos :05 | sim (mcp.ai) | `mcpai.env` (`MCPAI_KEY`) |
 | `gabi-finance-extratos.timer` | Rodada completa: captura do Open Finance, conferência, classificação, compromissos e baixas propostas (`rodar extratos --sincronizar`) | 06:00 e 14:00 | sim (mcp.ai) | `mcpai.env` |
-| `gabi-finance-notas.timer` | Notas fiscais (NFS-e) do Nibo: histórico, PDF/XML e vencimentos, só leitura (`gabi.cobrar.notas_importar`) | todo dia às 06:40 | via ponte | nenhum (a ponte tem o token) |
 | `gabi-finance-avisos.timer` | Gera os avisos financeiros (`gabi.avisos`) | a cada 15 minutos | não | nenhum |
 | `gabi-finance-telegram.timer` | Entrega os avisos no Telegram (`gabi.telegram`) | a cada 5 minutos | sim (Telegram) | `telegram.env` (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`) |
 | `gabi-finance-backup.timer` | Backup diário do banco com teste de restauração | 03:30 | não | nenhum |
 | `gabi-finance-exportacao.timer` | Pacote semanal criptografado para fora da VPS | domingo 04:00 | não | `backup.pub` (chave pública) |
 | `gabi-finance-falha@.service` | Gatilho `OnFailure=` de todas as unidades acima: grava o aviso `servico_falhou` | quando uma unidade falha | não | nenhum |
 
-Duas regras de segurança aparecem nessa tabela. **R5:** só a ponte tem o token do Nibo; a API e o MCP **não têm rede** (`IPAddressDeny=any`; o MCP só aceita `localhost`) e a unidade de notas só tem socket Unix (`RestrictAddressFamilies=AF_UNIX`); todas falam com a ponte pelo socket. A chave do **mcp.ai fica fora da ponte**: as unidades de extratos e saldos a leem do próprio `mcpai.env` e chamam o mcp.ai direto (decisão do corte; ver [`adr/039-corte-gabi-finance.md`](adr/039-corte-gabi-finance.md)). **R2:** o Telegram é a única exceção a "nada sai sozinho", e só funciona se `telegram.env` existir; sem o arquivo a unidade roda e não envia.
+Duas regras de segurança aparecem nessa tabela. **R5:** a API e o MCP **não têm rede** (`IPAddressDeny=any`; o MCP só aceita `localhost`); só as unidades de extratos e saldos leem a chave do mcp.ai, do próprio `mcpai.env`, e chamam o provedor direto (decisão do corte; ver [`adr/039-corte-gabi-finance.md`](adr/039-corte-gabi-finance.md)). Não existe mais a ponte de fontes: ela isolava o token do Nibo, descartado em 01/12/2026. **R2:** o Telegram é a única exceção a "nada sai sozinho", e só funciona se `telegram.env` existir; sem o arquivo a unidade roda e não envia.
 
 Ver o que está agendado: `systemctl list-timers 'gabi-finance-*'`.
 
@@ -46,7 +44,7 @@ Os logs nunca trazem segredo, CPF, conta nem valor por lançamento; o Telegram e
 
 ## Saúde: o que olhar de manhã
 
-1. `systemctl is-active gabi-finance-fontes gabi-finance-api gabi-finance-mcp` → três `active`.
+1. `systemctl is-active gabi-finance-api gabi-finance-mcp` → dois `active`.
 2. `systemctl --failed | grep gabi-finance` → vazio.
 3. No painel, Caixa › A pagar: o bloco "Rodadas" mostra as duas últimas de extrato; "dados até" deve ser de hoje.
 4. O sino do painel: avisos abertos (tipos na tabela abaixo).
@@ -83,21 +81,19 @@ Todos os segredos vivem em `/etc/gabi-finance/*.env` (`root:root`, modo 600; o s
 
 | Segredo | Arquivo | Como trocar | Conferir |
 |---|---|---|---|
-| Token do Nibo | `nibo.env` (`NIBO_TOKEN=...`) | Gerar o token novo no Nibo; editar o arquivo; `sudo systemctl restart gabi-finance-fontes` | `sudo systemctl start gabi-finance-notas` e `journalctl -u gabi-finance-notas -n 20 -o cat`: sem `nao_configurada` (e sem erro de autenticação) |
 | Chave do mcp.ai | `mcpai.env` (`MCPAI_KEY=...`) | Editar o arquivo. Não há serviço de pé a reiniciar: a próxima execução dos timers já lê o novo valor | `sudo systemctl start gabi-finance-saldos` e `journalctl -u gabi-finance-saldos -n 20 -o cat`: sem `sem_chave` |
 | Telegram | `telegram.env` | Editar; vale na próxima execução (5 min) | `sudo systemctl start gabi-finance-telegram` |
 | Token do Hermes (MCP) | banco (`token_agente`) + `~/.hermes/.env` (`GABI_FINANCE_TOKEN`) | Painel › Gabi › Agentes › Rotacionar (emite outro com os mesmos escopos e revoga o antigo); colar o novo no `.env` do Hermes; `sudo systemctl restart hermes-gateway` | Pedir ao Hermes o saldo. **Enquanto o novo não estiver no Hermes, ele fica sem o dinheiro** |
 | Chave pública de exportação | `backup.pub` | Gerar o par na sua máquina (a privada nunca vem para a VPS); copiar só a pública | `sudo systemctl start gabi-finance-exportacao` |
 | Tudo de uma vez (suspeita de vazamento) | banco | `POST /api/revogar-tudo` com `{"confirmo": true}` (ver [runbook](runbook.md#revogar)) | `... -m gabi.mcp.tokens listar` |
 
-Se um segredo vazou: troque no provedor primeiro (Nibo, mcp.ai, BotFather), depois aqui.
+Se um segredo vazou: troque no provedor primeiro (mcp.ai, BotFather), depois aqui.
 
 ## Falhas comuns
 
 | Sintoma | Causa provável | O que fazer |
 |---|---|---|
 | Extratos com `sem_chave` | `mcpai.env` ausente ou sem `MCPAI_KEY` | Criar/ajustar o arquivo (veja Rotação) |
-| Notas paradas; log do `notas` com `nao_configurada` ou erro de autenticação | Token do Nibo ausente (`nao_configurada`) ou expirado | Gerar novo token no Nibo e trocar (veja Rotação) |
 | Painel mostra só a página de verificação | O painel não foi compilado antes de instalar (`gabi/painel/` ausente) | `cd painel && npm ci && npm run build` no clone e reinstalar (`instalar.sh`) |
 | 403 para alguém que deveria entrar | O login do Tailscale não está em `acesso` | `$PY -m gabi.acesso --banco $BANCO adicionar <login> <pessoa_id> <nivel>` |
 | 403 no POST do painel | Origem não confiável (CSRF) | Conferir `GABI_ORIGENS_CONFIAVEIS` na unidade da API |
