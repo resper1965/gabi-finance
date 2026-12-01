@@ -81,6 +81,7 @@ systemctl daemon-reload
 # Nada é ligado aqui (nem enable, nem start, nem restart): a virada liga na ordem certa (docs/virada.md). Uma reinstalação por cima de um
 # gabi-finance já ligado também não reinicia nada; depois dela rode `systemctl restart gabi-finance-api gabi-finance-mcp`.
 
-echo "OK: gabi-finance instalado; nenhuma unidade foi ligada."
-echo "Conferir as unidades instaladas:  systemctl list-unit-files 'gabi-finance-*'   (esperado: todas disabled)"
-echo "Próximo passo (você): siga docs/virada.md (tokens em /etc/gabi-finance/, banco copiado, conferência, ligar)."
+echo "OK: gabi-finance instalado. O instalador não liga, não inicia e não reinicia nada."
+echo "Conferir as unidades:  systemctl list-unit-files 'gabi-finance-*'"
+echo "Atualização de uma instalação em uso: sudo systemctl restart gabi-finance-api gabi-finance-mcp   (logo em seguida: a migração roda na subida de qualquer processo)."
+echo "Instalação nova: siga docs/virada.md (tokens em /etc/gabi-finance/, banco copiado, conferência, ligar)."
