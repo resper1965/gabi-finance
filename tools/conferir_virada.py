@@ -1,4 +1,4 @@
-"""Conferência da virada (docs/virada.md, passo 6): imprime, de UM banco, o que precisa bater entre o serviço anterior e o gabi-finance:
+"""Conferência da virada (docs/historico/virada.md, passo 6): imprime, de UM banco, o que precisa bater entre o serviço anterior e o gabi-finance:
 saldos por conta do caixa único, total A pagar do mês e a projeção de caixa de 30 dias. Só leitura (abre o arquivo com mode=ro) e SEM migrar:
 roda igual sobre a cópia do banco antigo (esquema 0089) e sobre o banco já migrado (0091). A saída é determinística para o mesmo banco e a mesma data,
 então a conferência é: rodar nos dois e comparar com `diff` (sem diferença = bateu).

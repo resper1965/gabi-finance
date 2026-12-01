@@ -13,7 +13,7 @@ RAIZ = Path(__file__).parent.parent
 DOCS = RAIZ / "docs"
 # documentos escritos para o gabi-finance (os de docs/historico, docs/corte e docs/superpowers são registro e não são conferidos)
 PRINCIPAIS = [RAIZ / "README.md", RAIZ / "painel" / "README.md", *(DOCS / n for n in (
-    "ARQUITETURA.md", "STATUS.md", "runbook.md", "virada.md", "modulos.md", "dados.md", "mcp.md", "painel.md", "operacao.md", "api.md"))]
+    "ARQUITETURA.md", "STATUS.md", "runbook.md", "modulos.md", "dados.md", "mcp.md", "painel.md", "operacao.md", "api.md"))]
 PRINCIPAIS += [DOCS / "adr" / "039-corte-gabi-finance.md", DOCS / "adr" / "README.md"]
 
 
@@ -82,9 +82,9 @@ def test_documentos_principais_existem_e_nao_estao_vazios():
         assert caminho.is_file() and len(_ler(caminho).strip()) > 200, f"{caminho.relative_to(RAIZ)} falta ou está vazio"
 
 
-def test_readme_tem_o_estado_e_aponta_para_a_virada():
+def test_readme_tem_o_estado_e_aponta_para_o_status():
     r = _ler(RAIZ / "README.md")
-    assert "Estado" in r and "docs/virada.md" in r
+    assert "Estado" in r and "docs/STATUS.md" in r
 
 
 def test_status_esta_zerado_e_guarda_o_historico_do_brain():

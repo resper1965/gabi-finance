@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Instala o gabi-finance. Idempotente. Só toca em: o usuário gabifinance, /opt/gabi-finance, /var/lib/gabi-finance,
 # /var/backups/gabi-finance, /etc/gabi-finance (pasta vazia, 0755) e as unidades systemd gabi-finance-*. Não toca no serviço anterior (a produção que ele substitui) nem abre porta nenhuma.
-# As unidades ficam INSTALADAS E DESLIGADAS: quem liga é a virada (docs/virada.md), depois da conferência lado a lado com o serviço anterior.
+# As unidades ficam INSTALADAS E DESLIGADAS: quem liga é a virada (docs/historico/virada.md), depois da conferência lado a lado com o serviço anterior.
 # A API escuta em socket Unix (/run/gabi-finance/api.sock, pasta 0700): nenhuma porta TCP.
 # Uso (root): bash deploy/instalar.sh --confirmo-backup-exportado
 set -euo pipefail
@@ -78,10 +78,10 @@ for u in gabi-finance-notas.timer gabi-finance-notas.service gabi-finance-fontes
   rm -f "/etc/systemd/system/$u"
 done
 systemctl daemon-reload
-# Nada é ligado aqui (nem enable, nem start, nem restart): a virada liga na ordem certa (docs/virada.md). Uma reinstalação por cima de um
+# Nada é ligado aqui (nem enable, nem start, nem restart): a virada liga na ordem certa (docs/historico/virada.md). Uma reinstalação por cima de um
 # gabi-finance já ligado também não reinicia nada; depois dela rode `systemctl restart gabi-finance-api gabi-finance-mcp`.
 
 echo "OK: gabi-finance instalado. O instalador não liga, não inicia e não reinicia nada."
 echo "Conferir as unidades:  systemctl list-unit-files 'gabi-finance-*'"
 echo "Atualização de uma instalação em uso: sudo systemctl restart gabi-finance-api gabi-finance-mcp   (logo em seguida: a migração roda na subida de qualquer processo)."
-echo "Instalação nova: siga docs/virada.md (tokens em /etc/gabi-finance/, banco copiado, conferência, ligar)."
+echo "Instalação nova: siga docs/historico/virada.md (tokens em /etc/gabi-finance/, banco copiado, conferência, ligar)."

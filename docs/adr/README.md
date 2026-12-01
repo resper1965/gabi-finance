@@ -2,7 +2,7 @@
 
 Uma decisão por arquivo, numerada. Os números **005 e 008 não existem** (a numeração não é reaproveitada).
 
-**Atenção ao ler as ADRs 001–038:** foram escritas no tempo do `gabi-brain` e estão **preservadas como foram escritas**, porque são o registro histórico. Onde dizem `gabi-brain`, `gabi.brain`, `/opt/gabi-brain`, `gabibrain` ou `mcp__gabi_brain__`, leia o equivalente do `gabi-finance` (`/opt/gabi-finance`, `gabifinance`, `mcp__gabi_finance__`; tabela de nomes em [`../virada.md`](../virada.md#mapa)). Várias tratam de áreas que **saíram no corte** (agenda, correio, contatos, documentos, projetos...): continuam valendo como história, não como descrição do que existe; a ADR-039 diz o que saiu.
+**Atenção ao ler as ADRs 001–038:** foram escritas no tempo do `gabi-brain` e estão **preservadas como foram escritas**, porque são o registro histórico. Onde dizem `gabi-brain`, `gabi.brain`, `/opt/gabi-brain`, `gabibrain` ou `mcp__gabi_brain__`, leia o equivalente do `gabi-finance` (`/opt/gabi-finance`, `gabifinance`, `mcp__gabi_finance__`; tabela de nomes em [`historico/virada.md`](../historico/virada.md#mapa)). Várias tratam de áreas que **saíram no corte** (agenda, correio, contatos, documentos, projetos...): continuam valendo como história, não como descrição do que existe; a ADR-039 diz o que saiu.
 
 ## O que está valendo para o dinheiro
 

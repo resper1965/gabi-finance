@@ -1,6 +1,6 @@
 # ADR-039 · Corte do gabi-brain: nasce o gabi-finance
 
-Data: 17/11/2026 · Estado: **implementado** na branch `corte` (merge e virada pendentes: [`../virada.md`](../virada.md)) · Spec: [`../superpowers/specs/2026-11-17-gabi-finance-design.md`](../superpowers/specs/2026-11-17-gabi-finance-design.md) · Plano: [`../superpowers/plans/2026-11-17-gabi-finance-corte.md`](../superpowers/plans/2026-11-17-gabi-finance-corte.md) · Registro módulo a módulo: [`../corte/costuras.md`](../corte/costuras.md)
+Data: 17/11/2026 · Estado: **implementado** na branch `corte` (merge e virada pendentes: [`historico/virada.md`](../historico/virada.md)) · Spec: [`../superpowers/specs/2026-11-17-gabi-finance-design.md`](../superpowers/specs/2026-11-17-gabi-finance-design.md) · Plano: [`../superpowers/plans/2026-11-17-gabi-finance-corte.md`](../superpowers/plans/2026-11-17-gabi-finance-corte.md) · Registro módulo a módulo: [`historico/corte/costuras.md`](../historico/corte/costuras.md)
 
 ## Contexto
 
@@ -15,12 +15,12 @@ Criar o repositório `gabi-finance`, nascido **com o histórico inteiro** do `ga
 | F1 | Repositório próprio com o histórico do `gabi-brain`; o corte é feito aqui | este repositório |
 | F2 | **Painel mantido, só financeiro:** Caixa, Gastos, Cobrar, Regras, Cadastros (contas, despesas, cobrança, equivalências) e Gabi › Agentes | [`../painel.md`](../painel.md) |
 | F3 | **Banco = cópia da produção** + migração que apaga as tabelas não financeiras; ids, histórico, regras e decisões ficam | migrações 0090 e 0091, [`../dados.md`](../dados.md) |
-| F4 | **Troca direta**, com conferência lado a lado (saldos, A pagar do mês, projeção) e volta em um passo | [`../virada.md`](../virada.md), `tools/conferir_virada.py` |
+| F4 | **Troca direta**, com conferência lado a lado (saldos, A pagar do mês, projeção) e volta em um passo | [`historico/virada.md`](../historico/virada.md), `tools/conferir_virada.py` |
 | F5 | **Ponte própria** (único processo com rede e token do Nibo, R5). **Ajuste:** o mcp.ai **fica fora da ponte**, como em produção hoje | [`../operacao.md`](../operacao.md), `deploy/` |
 | F6 | **Pessoas ficam** (`pessoa`, portadores dos cartões, `gastador_regra`, "para quem"); ficha da família, documentos, pets e bens saem | `migrations/0090`, `0091` |
 | F7 | **Avisos só financeiros** e resumo da manhã financeiro | `gabi/avisos.py`, `gabi/telegram.py`, `resumo_manha` |
 | F8 | **MCP** com servidor `gabi_finance` e os **mesmos nomes de ferramenta** das financeiras; o prefixo muda de `mcp__gabi_brain__` para `mcp__gabi_finance__` | [`../mcp.md`](../mcp.md), `deploy/hermes/SOUL.md` |
-| F9 | **VPS:** usuário `gabifinance`, `/opt/gabi-finance`, `/var/lib/gabi-finance`, `/var/backups/gabi-finance`, `/etc/gabi-finance/`, unidades `gabi-finance-*`, host `gabi-brain.tail985643.ts.net` (a mesma máquina do brain) com o painel na porta **8446** e o MCP externo na **8447** (a 8443 é do brain) | `deploy/`, [`../virada.md`](../virada.md) |
+| F9 | **VPS:** usuário `gabifinance`, `/opt/gabi-finance`, `/var/lib/gabi-finance`, `/var/backups/gabi-finance`, `/etc/gabi-finance/`, unidades `gabi-finance-*`, host `gabi-brain.tail985643.ts.net` (a mesma máquina do brain) com o painel na porta **8446** e o MCP externo na **8447** (a 8443 é do brain) | `deploy/`, [`historico/virada.md`](../historico/virada.md) |
 
 ### Decisões tomadas durante o corte (fora do spec)
 
@@ -34,7 +34,7 @@ Criar o repositório `gabi-finance`, nascido **com o histórico inteiro** do `ga
 
 ## O que saiu
 
-Os módulos e tabelas de **agenda e e-mail sincronizados** (Google e Graph), **Teams**, **contatos**, **envios** (com anuência), **família** (cadastro, documentos, pets, bens), **documentos** (Paperless), **projetos** e **atividades** (com o Linear), **anexos**, **escuta**, **qualidade** do assistente e as fontes Google, Graph, Linear, Paperless e OpenRouter, mais as telas correspondentes do painel e as unidades de systemd dessas áreas. As ferramentas MCP caíram de 71 para **33**. A lista completa, com o motivo de cada decisão duvidosa, está em [`../corte/costuras.md`](../corte/costuras.md) e `docs/corte/saem.txt`. O contexto que saiu vive no `esper-brain` (etapa 1, concluída).
+Os módulos e tabelas de **agenda e e-mail sincronizados** (Google e Graph), **Teams**, **contatos**, **envios** (com anuência), **família** (cadastro, documentos, pets, bens), **documentos** (Paperless), **projetos** e **atividades** (com o Linear), **anexos**, **escuta**, **qualidade** do assistente e as fontes Google, Graph, Linear, Paperless e OpenRouter, mais as telas correspondentes do painel e as unidades de systemd dessas áreas. As ferramentas MCP caíram de 71 para **33**. A lista completa, com o motivo de cada decisão duvidosa, está em [`historico/corte/costuras.md`](../historico/corte/costuras.md) e `docs/corte/saem.txt`. O contexto que saiu vive no `esper-brain` (etapa 1, concluída).
 
 ## O que ficou, sem mudar
 
