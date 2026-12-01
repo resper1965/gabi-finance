@@ -18,7 +18,7 @@ Tudo é `systemd`. Os serviços ficam de pé o tempo todo; o resto são tarefas 
 | `gabi-finance-exportacao.timer` | Pacote semanal criptografado para fora da VPS | domingo 04:00 | não | `backup.pub` (chave pública) |
 | `gabi-finance-falha@.service` | Gatilho `OnFailure=` de todas as unidades acima: grava o aviso `servico_falhou` | quando uma unidade falha | não | nenhum |
 
-Duas regras de segurança aparecem nessa tabela. **R5:** a API e o MCP **não têm rede** (`IPAddressDeny=any`; o MCP só aceita `localhost`); só as unidades de extratos e saldos leem a chave do mcp.ai, do próprio `mcpai.env`, e chamam o provedor direto (decisão do corte; ver [`adr/039-corte-gabi-finance.md`](adr/039-corte-gabi-finance.md)). Não existe mais a ponte de fontes: ela isolava o token do Nibo, descartado em 01/12/2026. **R2:** o Telegram é a única exceção a "nada sai sozinho", e só funciona se `telegram.env` existir; sem o arquivo a unidade roda e não envia.
+Duas regras de segurança aparecem nessa tabela. **R5:** a API e o MCP **não têm rede** (`IPAddressDeny=any`; o MCP só aceita `localhost`); só as unidades de extratos e saldos leem a chave do mcp.ai, do próprio `mcpai.env`, e chamam o provedor direto (ver [`adr/039-corte-gabi-finance.md`](adr/039-corte-gabi-finance.md)). **R2:** o Telegram é a única exceção a "nada sai sozinho", e só funciona se `telegram.env` existir; sem o arquivo a unidade roda e não envia.
 
 Ver o que está agendado: `systemctl list-timers 'gabi-finance-*'`.
 
@@ -26,13 +26,11 @@ Ver o que está agendado: `systemctl list-timers 'gabi-finance-*'`.
 
 O Hermes não tem timer aqui. O resumo das 07:05 é um agendamento do próprio Hermes que chama a ferramenta `resumo_manha` do MCP (até 5 linhas; a primeira vem como "Dados desatualizados" quando for o caso). O vigia semanal (segunda, 09h) é outro agendamento do Hermes (ver [`runbook.md`](runbook.md#vigia)).
 
-Depois da primeira segunda-feira após a virada, confira se o vigia do brain não acusou 'fontes de dinheiro paradas' (se acusar, o gateway do Hermes não repassa o .env para os scripts: ponha GABI_SEM_FINANCEIRO=1 direto no ambiente da rotina).
-
 ## Logs
 
 | Quer ver | Comando |
 |---|---|
-| Uma unidade | `journalctl -u gabi-finance-api -n 50 --no-pager` (troque `api` por `mcp`, `fontes`, `extratos`, `saldos`, `notas`, `avisos`, `telegram`, `backup`, `exportacao`) |
+| Uma unidade | `journalctl -u gabi-finance-api -n 50 --no-pager` (troque `api` por `mcp`, `extratos`, `saldos`, `avisos`, `telegram`, `backup`, `exportacao`) |
 | A última rodada de extratos | `journalctl -u gabi-finance-extratos -n 30 --no-pager -o cat` |
 | Tudo do gabi-finance | `journalctl -u 'gabi-finance-*' --since today --no-pager` |
 | Unidades que falharam | `systemctl --failed \| grep gabi-finance` |
@@ -107,14 +105,14 @@ Se um segredo vazou: troque no provedor primeiro (mcp.ai, BotFather), depois aqu
 
 ## Limitação conhecida: agenda financeira
 
-As tabelas `agenda_evento` e `agenda_fonte` **ficam no banco** porque `dinheiro.sugestoes_agenda` as lê (transforma evento de agenda que se repete todo mês e fala de pagar em PERGUNTA do canal de decisão). Mas a agenda do Google e do Graph **saiu no corte** e, depois da virada, **nada mais alimenta essas tabelas**: elas ficam congeladas no que estava na cópia do banco.
+As tabelas `agenda_evento` e `agenda_fonte` existem no banco porque `dinheiro.sugestoes_agenda` as lê (transforma evento de agenda que se repete todo mês e fala de pagar em PERGUNTA do canal de decisão). Nenhum código do serviço as alimenta: a agenda é do gabi-brain.
 
-Consequência: as sugestões de compromisso vindas da agenda **degradam** (param de aparecer novas e as antigas envelhecem). Nada financeiro quebra: o A pagar, a projeção, os avisos e o resumo da manhã não dependem delas, e nenhum teste foi enfraquecido por causa disso. **Decisão pendente para a etapa 3** (coletor e digestão): escolher a fonte que volta a alimentar a agenda financeira, ou remover `sugestoes_agenda` e as duas tabelas.
+Consequência: não surgem sugestões novas de compromisso vindas da agenda. Nada financeiro depende delas: o A pagar, a projeção, os avisos e o resumo da manhã funcionam sem elas. Pendente: escolher uma fonte para alimentar a agenda financeira, ou remover `sugestoes_agenda` e as duas tabelas.
 
 ## Evolução (onde mexer)
 
 - Regra ou padrão novo de classificação: painel › Regras, ou `seeds/donos-padrao.json` + `python -m tools.semear_donos`.
 - Categoria nova: painel › Cadastros, ou `seeds/categorias-pessoais.csv` + `python -m tools.semear_categorias`.
 - Despesa nova ou encerrada: painel › Caixa › A pagar e Cadastros › Despesas, ou pelo Hermes.
-- Mudança de esquema: arquivo novo em `migrations/` (próximo número livre, depois da 0091), só com `create`/`alter` e `drop` explícitos; a suíte (`tests/test_migracao_corte.py`) obriga decidir se uma tabela nova fica no inventário.
+- Mudança de esquema: arquivo novo em `migrations/` (próximo número livre, depois da 0094), só com `create`/`alter` e `drop` explícitos; a suíte (`tests/test_migracao_corte.py`) obriga decidir se uma tabela nova fica no inventário.
 - Nada novo entra sem teste, e nenhum teste financeiro é apagado ou enfraquecido para o código passar.

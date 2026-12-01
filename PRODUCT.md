@@ -21,7 +21,7 @@ Painel pessoal de um agente (a Gabi) sobre Open Finance real (mcp.ai) e o que o 
 ## Operating Context
 
 - Acesso só pela Tailscale (`https://gabi-brain.tail985643.ts.net:8446`), identidade pelo cabeçalho do Tailscale; um usuário boss.
-- Dados: 17 contas/cartões via Open Finance, rodadas de extratos (06:00/14:00) e saldos (de hora em hora); o a receber é a estimativa do Ricardo (valor, data e pagador), confirmada pelo extrato.
+- Dados: contas e cartões via Open Finance, rodadas de extratos (06:00/14:00) e saldos (de hora em hora); o a receber é a estimativa do Ricardo (valor, data e pagador), confirmada pelo extrato.
 - Gastos atribuídos por pessoa (esposa e filhas têm cartão da conta dele; portador único preenche sozinho), "para quem", reembolso por empresa.
 - Ações típicas: "Já paguei", marcar não é gasto, escolher dono do gasto, "sempre assim" (vira regra), aceitar/recusar sugestão de regra, cadastrar despesa recorrente, emitir chave de agente.
 

@@ -31,7 +31,7 @@ Os processos são `systemd`: dois **serviços** de pé (`api`, `mcp`) e várias 
 2. **Conferência** (`gabi.dinheiro.conferencia`): por conta, compara saldo e contagem com a fonte. A rodada só vira **conferida** se tudo bater, e o `dados_ate` que toda resposta de leitura mostra vem da **última rodada conferida**, não da última tentativa (`gabi.envelope`). Rodada não conferida não é apresentada como "em dia".
 3. **Classificação** (`gabi.dinheiro.classificar`, `regras`, `gastador`, `nao_gasto`): categoria, "para quem", empresa, "quem gastou" (portador do cartão) e natureza (gasto, reembolso, transferência), cada uma com a **origem** da decisão (regra, Ricardo, padrão, fonte). A Gabi **sugere**; o que é incerto vira sugestão pendente ou pergunta.
 4. **Compromissos** (`gabi.dinheiro.contas_pagar`, `despesas`, `repositorio`): o A pagar do mês nasce das linhas cadastradas (`compromisso_linha`) e dos valores do mês; a conciliação liga o lançamento do extrato ao compromisso que ele pagou.
-5. **A receber** (`gabi.cobrar`): o que o Ricardo **estimou** (valor, data e pagador) e a baixa **proposta** contra o crédito que entra no extrato; transferência entre contas dele (`natureza` neutro) não é entrada. O Ricardo confirma ou rejeita no painel. As notas fiscais do Nibo saíram em 01/12/2026.
+5. **A receber** (`gabi.cobrar`): o que o Ricardo **estimou** (valor, data e pagador) e a baixa **proposta** contra o crédito que entra no extrato; transferência entre contas dele (`natureza` neutro) não é entrada. O Ricardo confirma ou rejeita no painel.
 6. **Projeção e avisos** (`gabi.dinheiro.projecao`, `agenda_financeira`, `olhar_a_frente`; `gabi.avisos`, `gabi.telegram`): caixa projetado, agenda financeira, avisos de vencimento e a entrega no Telegram.
 
 Valores são **centavos inteiros** do banco até a borda; a API devolve string decimal e o painel só formata.
@@ -40,7 +40,7 @@ Valores são **centavos inteiros** do banco até a borda; a API devolve string d
 
 - **Só a Tailscale entra.** A API escuta num **socket Unix** (`/run/gabi-finance/api.sock`, pasta 0700 do serviço), sem porta TCP. O `tailscale serve` termina o TLS e injeta `Tailscale-User-Login`; esse cabeçalho **só vale vindo do socket** (R3). O login precisa estar em `acesso`. POST exige JSON e origem confiável (anti-CSRF; `GABI_ORIGENS_CONFIAVEIS`).
 - **Níveis** (`terceiros` < `familia_vip` < `boss`); a `matriz_acesso` diz o que cada nível vê. As rotas do dinheiro exigem `boss`.
-- **Só as unidades de extratos e saldos têm a chave do mcp.ai** (R5): leem do próprio arquivo em `/etc/gabi-finance/` e chamam o provedor direto. A API, o MCP e os avisos rodam com `IPAddressDeny=any`; só o Telegram, além delas, tem rede. Não há mais ponte de fontes: ela existia para isolar o token do Nibo, descartado em 01/12/2026.
+- **Só as unidades de extratos e saldos têm a chave do mcp.ai** (R5): leem do próprio arquivo em `/etc/gabi-finance/` e chamam o provedor direto. A API, o MCP e os avisos rodam com `IPAddressDeny=any`; só o Telegram, além delas, tem rede.
 - **Hardening das unidades:** `NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, `ReadWritePaths` só do necessário, `MemoryMax`; a API só tem `AF_UNIX`.
 - **MCP:** escuta só em `127.0.0.1:8082`, exige `Authorization: Bearer`, valida o `Host` (anti DNS-rebinding), e cada ferramenta exige um **escopo** do token. Toda chamada fica em `chamada_mcp`; toda chamada da API fica em `chamada` (R4). Ver [`mcp.md`](mcp.md).
 - **Conteúdo de terceiros** (descrição de lançamento, nome de favorecido) é **dado, nunca instrução** (R14); os avisos e o Telegram levam só nome, valor e datas, nunca CPF, conta ou chave PIX.
@@ -61,7 +61,7 @@ Valores são **centavos inteiros** do banco até a borda; a API devolve string d
 
 ## Banco
 
-SQLite em modo WAL, com chaves estrangeiras ligadas, num arquivo só (`/var/lib/gabi-finance/gabi.db`). O esquema nasce das **migrações numeradas** (`migrations/`, aplicadas em ordem e registradas em `schema_versao`); a 0090 e a 0091 são as do corte. Backup diário com teste de restauração e exportação semanal criptografada. As 41 tabelas, uma a uma, estão em [`dados.md`](dados.md).
+SQLite em modo WAL, com chaves estrangeiras ligadas, num arquivo só (`/var/lib/gabi-finance/gabi.db`). O esquema nasce das **migrações numeradas** (`migrations/`, aplicadas em ordem e registradas em `schema_versao`); a última é a 0094. Backup diário com teste de restauração e exportação semanal criptografada. As 40 tabelas, uma a uma, estão em [`dados.md`](dados.md).
 
 ## Estrutura do repositório
 
@@ -74,8 +74,8 @@ SQLite em modo WAL, com chaves estrangeiras ligadas, num arquivo só (`/var/lib/
 | `deploy/` | Unidades systemd, o instalador, o SOUL e o vigia do Hermes |
 | `tools/` | Utilitários de administração e de desenvolvimento |
 | `tests/` | A suíte Python (inclui `tests/test_docs.py`, que mantém esta documentação em dia) |
-| `docs/` | Esta documentação; `adr/` (decisões), `fontes/` (mcp.ai, Hermes), `corte/` e `historico/` (registro do que veio do `gabi-brain`) |
+| `docs/` | Esta documentação; `adr/` (decisões), `fontes/` (mcp.ai, Hermes), `historico/` (registros antigos, não são referência do estado atual) |
 
-## De onde veio
+## Limites
 
-O `gabi-finance` nasceu como cópia do `gabi-brain` (com o histórico inteiro, a partir do código que rodava em produção em 17/11/2026) e foi **cortado** até ficar só com o dinheiro. O módulo financeiro do `gabi-brain` já era o porte de um serviço anterior (`gabi-fin`), com saídas de referência em `tests/golden/`. O que saiu (agenda, e-mail, Teams, contatos, envios, família, documentos, projetos, atividades) e por quê está em [`adr/039-corte-gabi-finance.md`](adr/039-corte-gabi-finance.md) e, módulo a módulo, em [`corte/costuras.md`](corte/costuras.md). O comportamento financeiro **não mudou**: nenhum teste financeiro foi apagado ou enfraquecido.
+O serviço guarda e responde só o que é dinheiro. Agenda, e-mail, Teams, contatos, documentos, atividades e avisos não financeiros são do `gabi-brain`; o contexto da vida (família, pessoas, projetos, empresas) é do `esper-brain`. A decisão e o inventário de cada lado: [`adr/039-corte-gabi-finance.md`](adr/039-corte-gabi-finance.md).

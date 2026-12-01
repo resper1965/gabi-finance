@@ -49,8 +49,8 @@ mcp_servers:
 A lista é a **explícita** (sem `*`) e é testada: `tests/mcp/test_hermes.py` falha se ela divergir das ferramentas dos escopos acima. Regerar: `python -m tools.gerar_hermes`.
 Se o Streamable HTTP falhar no Hermes, usar `transport: sse` e registrar aqui.
 
-## O que sai do `gabi_brain` na virada
-No servidor antigo `gabi_brain` do `config.yaml`, tire do `include` **só** estas 28 ferramentas (só de dinheiro). Ficam nos dois servidores, com o mesmo nome: `avisos_abertos`, `resumo_manha`, `decisoes_abertas`, `decisoes_recentes` e `decisao_responder` (o dinheiro delas vem do `gabi_finance`; agenda, e-mail, família e projetos, do `gabi_brain`, que com `GABI_SEM_FINANCEIRO=1` não traz mais dinheiro). Gerada por `python -m tools.gerar_hermes` e testada em `tests/mcp/test_hermes.py`.
+## Ferramentas só do `gabi_finance`
+Estas 28 ferramentas são só de dinheiro e **não** devem constar no `include` do servidor `gabi_brain` do `config.yaml`. Ficam nos dois servidores, com o mesmo nome: `avisos_abertos`, `resumo_manha`, `decisoes_abertas`, `decisoes_recentes` e `decisao_responder` (o dinheiro delas vem do `gabi_finance`; agenda, e-mail e projetos, do `gabi_brain`). Gerada por `python -m tools.gerar_hermes` e testada em `tests/mcp/test_hermes.py`.
 
 ```
 # tirar do include do gabi_brain:

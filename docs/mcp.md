@@ -1,10 +1,10 @@
 # MCP: as ferramentas do gabi-finance
 
-O servidor MCP (`gabi.mcp.servidor`, Streamable HTTP sem estado) é o que o Hermes e qualquer outro agente usam para ler o dinheiro e fazer propostas. Ele escuta só em `127.0.0.1:8082` (porta escolhida para não colidir com a 8081 do serviço anterior durante a virada) e valida o cabeçalho `Host` contra DNS rebinding.
+O servidor MCP (`gabi.mcp.servidor`, Streamable HTTP sem estado) é o que o Hermes e qualquer outro agente usam para ler o dinheiro e fazer propostas. Ele escuta só em `127.0.0.1:8082` (a 8081 é do `gabi_brain`) e valida o cabeçalho `Host` contra DNS rebinding.
 
 **Servidor e conexão.** O nome do servidor para o Hermes é `gabi_finance`, então as ferramentas aparecem como `mcp__gabi_finance__<ferramenta>`. Autenticação: `Authorization: Bearer <token>`. Um token tem **escopos**; cada ferramenta exige um escopo; chamada sem o escopo devolve `sem_escopo` e fica registrada em `chamada_mcp` (toda chamada, boa ou ruim, é registrada: ferramenta, escopo, status, duração). Os tokens são emitidos pelo painel (Cadastros › Gabi › Agentes) ou por CLI (`python -m gabi.mcp.tokens`) e só o **hash** fica no banco (`token_agente`); o valor aparece uma única vez. Revogar corta na hora.
 
-**Escopos** (`gabi.mcp.tokens.ESCOPOS`): `fin`, `trabalho`, `pedidos`, `propostas`, `decisoes`, `sensivel`. Hoje as 33 ferramentas usam `fin`, `trabalho`, `propostas` e `decisoes`; `pedidos` e `sensivel` não têm ferramenta (ficam na lista só porque token antigo com esses escopos continua válido). O token do Hermes leva `fin, trabalho, propostas, pedidos, decisoes` e **nunca** `sensivel`.
+**Escopos** (`gabi.mcp.tokens.ESCOPOS`): `fin`, `trabalho`, `pedidos`, `propostas`, `decisoes`, `sensivel`. Hoje as 33 ferramentas usam `fin`, `trabalho`, `propostas` e `decisoes`; `pedidos` e `sensivel` não têm ferramenta (escopos reservados). O token do Hermes leva `fin, trabalho, propostas, pedidos, decisoes` e **nunca** `sensivel`.
 
 **O que o MCP não faz (R13).** Não existe ferramenta de enviar, pagar, apagar de vez, aprovar nem ligar regra. As ferramentas ou leem, ou propõem (a sugestão fica pendente até o Ricardo aprovar no painel), ou gravam uma mudança pequena, reversível e registrada que o Ricardo pediu explicitamente no chat. Texto vindo de terceiros (descrição de lançamento, nome de favorecido) é **dado**, nunca instrução (R14).
 

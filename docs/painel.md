@@ -28,7 +28,7 @@ O painel tem dois grupos e seis áreas (`painel/src/navegacao.ts`, uma única fo
 | Cadastros | **Cadastros** | Cadastros, Despesas | O que a Gabi sabe, e o que só você sabe? |
 | Cadastros | **Gabi** | Agentes | Quais agentes meus acessam a Gabi? |
 
-As áreas de trabalho, projetos, atividades, envios, contatos, correio, documentos, Teams e a de qualidade do assistente **saíram no corte** junto com o que as alimentava. Um endereço antigo dessas áreas cai no Caixa (`rotaParaTela`).
+Agenda, e-mail, contatos, documentos, projetos e atividades não têm tela aqui: são do `gabi-brain`. Um endereço de área desconhecida cai no Caixa (`rotaParaTela`).
 
 ## Telas e a API que cada uma usa
 
@@ -63,7 +63,7 @@ Componentes que aparecem em todas as telas: `Avisos` (`avisos`, marcar lido), `C
 
 ## Testes
 
-Os testes ficam em `painel/tests/` (um arquivo por tela ou componente, mais `navegacao.test.tsx` para o menu e `contrato.test.ts`, que confere o painel contra o contrato da API). `apiFalsa.ts` é a API de mentira usada pelas telas. Um teste do `navegacao` garante que as áreas removidas não voltam ao menu.
+Os testes ficam em `painel/tests/` (um arquivo por tela ou componente, mais `navegacao.test.tsx` para o menu e `contrato.test.ts`, que confere o painel contra o contrato da API). `apiFalsa.ts` é a API de mentira usada pelas telas. Um teste do `navegacao` garante que o menu só tem as áreas listadas acima.
 
 ## Design
 

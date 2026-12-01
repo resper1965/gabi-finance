@@ -303,7 +303,7 @@ Quase retilíneo, como formulário impresso. Raio base de 2px (`--raio`) para bo
 - Feminino consistente no texto; carimbo vai depois do item que descreve, não como título de grupo.
 
 ### Etiqueta de evidência (assinatura)
-- **Código:** `ev-cod`, mono 11px em caixa de 1px com borda `regra-forte`. Prefixos estáveis por tela: RS (Resumo), AP (A pagar), PV (Previsão), SM (Semanas), PO (Para onde vai), CT (Cartões), PC (Parcelas), AS (Assinaturas), NT (Notas). O Resumo cita os códigos que soma (RS-02 = AP-01 + AP-02 + AP-03).
+- **Código:** `ev-cod`, mono 11px em caixa de 1px com borda `regra-forte`. Prefixos estáveis por tela: RS (Resumo), AP (A pagar), PV (Previsão), SM (Semanas), PO (Para onde vai), CT (Cartões), PC (Parcelas), AS (Assinaturas). O Resumo cita os códigos que soma (RS-02 = AP-01 + AP-02 + AP-03).
 - **Estado do código:** `a_conferir` pinta o código de âmbar; no hover, foco ou toque o código inverte para `tinta` sobre `papel`.
 - **Quadro:** `role="tooltip"` por portal, `position: fixed`, 340px, `folha`, sombra de camada; abre com 260ms de pausa no hover, no foco e no toque; Esc, rolagem ou redimensionamento fecham. Mostra a cadeia Fonte (uma linha por fonte) → Rodada (dados até, próxima) → Conferência com carimbo.
 

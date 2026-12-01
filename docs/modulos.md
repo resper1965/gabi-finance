@@ -2,7 +2,7 @@
 
 Um verbete por módulo Python de `gabi/` (e por pacote): o que faz, as tabelas que lê e grava, quem o chama e os testes. O teste `tests/test_docs.py` falha se um módulo novo não aparecer aqui.
 
-**Como ler as listas.** "Lê" e "Grava" saem de uma busca por nomes de tabela nas instruções SQL do **próprio módulo** (`select … from`, `join`, `insert into`, `update`, `delete from`); o que um módulo faz por meio de outro (por exemplo, a rota que chama `dinheiro.despesas`) aparece no verbete do outro. "Chamado por" lista os módulos de `gabi/` que o importam; módulo sem chamador é um ponto de entrada (CLI, unit do systemd, servidor ASGI) ou sobra do corte, e o verbete diz qual. As tabelas estão explicadas em [`dados.md`](dados.md).
+**Como ler as listas.** "Lê" e "Grava" saem de uma busca por nomes de tabela nas instruções SQL do **próprio módulo** (`select … from`, `join`, `insert into`, `update`, `delete from`); o que um módulo faz por meio de outro (por exemplo, a rota que chama `dinheiro.despesas`) aparece no verbete do outro. "Chamado por" lista os módulos de `gabi/` que o importam; módulo sem chamador é um ponto de entrada (CLI, unit do systemd, servidor ASGI), e o verbete diz qual. As tabelas estão explicadas em [`dados.md`](dados.md).
 
 **Regras que valem em todo o código** (as que os docstrings citam): R1 a Gabi sugere, o Ricardo decide; R2 nenhum envio externo automático; R3 a identidade só vale vinda do socket Unix; R4 toda chamada `/api/*` é registrada; R5 segredos só no ambiente (a chave do mcp.ai fica em `/etc/gabi-finance/mcpai.env`, lida só pelas unidades de extratos e saldos); R7 dinheiro em centavos inteiros (nunca `float` no banco; string decimal na API); R13 o MCP não envia, paga, apaga, aprova nem liga regra; R14 texto de terceiros é dado, nunca instrução.
 
@@ -108,7 +108,7 @@ Exportação semanal do banco, criptografada com a chave pública do Ricardo, pa
 - **Testes:** `tests/test_hoje.py`
 
 ### `gabi.mascara`
-Máscara de CPF/documentos: mantém só os 2 últimos dígitos e a pontuação. Portado do repositório de migração (revisado).
+Máscara de CPF/documentos: mantém só os 2 últimos dígitos e a pontuação.
 
 - **Arquivo:** `gabi/mascara.py` (33 linhas)
 - **Lê:** —
@@ -135,7 +135,7 @@ Canal de decisão: perguntas com opções numeradas que o Ricardo responde pelo 
 - **Testes:** `tests/decisoes/test_decisoes.py`, `tests/dinheiro/test_sugestoes_agenda.py`, `tests/dinheiro/test_sugestoes_dono.py`, `tests/mcp/test_dia.py`
 
 ### `gabi.avisos`
-Produtor de avisos financeiros: grava em `aviso` o que o Ricardo precisa saber (rodada parada, conta atrasada, assinatura cancelada e cobrada, o que vence hoje, serviço que falhou). No gabi-finance só há avisos do dinheiro (agenda, atividades, projetos, Teams, documentos e Hermes saíram). Consome: db (rodada, compromisso, assinatura, lancamento, aviso). Só grava; entregar é outra etapa.
+Produtor de avisos financeiros: grava em `aviso` o que o Ricardo precisa saber (rodada parada, conta atrasada, assinatura cancelada e cobrada, o que vence hoje, serviço que falhou). Só há avisos do dinheiro. Consome: db (rodada, compromisso, assinatura, lancamento, aviso). Só grava; entregar é outra etapa.
 
 - **Arquivo:** `gabi/avisos.py` (300 linhas)
 - **Lê:** `assinatura`, `compromisso`, `conciliacao`, `conferencia`, `conta`, `lancamento`, `parametro`, `rodada`
@@ -153,12 +153,12 @@ Entrega dos avisos ao Telegram (G15): DESLIGADA por padrão. Só envia se TELEGR
 - **Testes:** `tests/test_avisos.py`, `tests/test_deploy.py`, `tests/test_telegram.py`
 
 ### `gabi.dia`
-Bloco de dinheiro do dia (`hoje(con, agora) -> {"dinheiro": ...}`), lido só de tabelas prontas. **Sem chamador hoje:** sobrou do corte (a rota `/hoje` saiu; o resumo da manhã usa `dinheiro.agenda_financeira`). Fica por decisão do spec e tem teste próprio.
+Bloco de dinheiro do dia (`hoje(con, agora) -> {"dinheiro": ...}`), lido só de tabelas prontas. **Sem chamador hoje:** o resumo da manhã usa `dinheiro.agenda_financeira`. Tem teste próprio.
 
 - **Arquivo:** `gabi/dia.py` (18 linhas)
 - **Lê:** —
 - **Grava:** —
-- **Chamado por:** nenhum módulo de `gabi/` o importa hoje (sobra do corte)
+- **Chamado por:** nenhum módulo de `gabi/` o importa hoje 
 - **Testes:** `tests/test_dia.py`
 
 ### `gabi.importar`
@@ -191,7 +191,7 @@ Agenda financeira em mensagem: o que vence, o que está atrasado e a previsão d
 - **Testes:** `tests/dinheiro/test_agenda_financeira.py`, `tests/evals/test_mensagens.py`
 
 ### `gabi.dinheiro.analise`
-Análises do caixa (recorrentes, previsão, gastos, vazamentos). Portado do gabi-fin/finlib.py SEM alterar a lógica.
+Análises do caixa (recorrentes, previsão, gastos, vazamentos). Lógica de referência protegida por testes.
 
 - **Arquivo:** `gabi/dinheiro/analise.py` (142 linhas)
 - **Lê:** —
@@ -209,7 +209,7 @@ Assinaturas a revisar vindas de CATEGORIA (além das que o detector de recorrent
 - **Testes:** `tests/dinheiro/test_assinaturas.py`
 
 ### `gabi.dinheiro.caixa`
-Funções puras de análise financeira, portadas do gabi-fin/finlib.py SEM alterar a lógica (R: Ponytail).
+Funções puras de análise financeira, protegidas por testes de referência.
 
 - **Arquivo:** `gabi/dinheiro/caixa.py` (102 linhas)
 - **Lê:** —
@@ -263,7 +263,7 @@ Condição opcional de uma regra: só vale se o lançamento também confere em c
 - **Testes:** `tests/dinheiro/test_condicao.py`
 
 ### `gabi.dinheiro.conferencia`
-Conferência de uma rodada de captura (ADR-023, substitui as heurísticas do ADR-009): SÓ INFORMA, não trava o `dados_ate`. A rodada vale (`conferida=1`) quando terminou ok e sem aviso. Por conta bancária fica uma linha `saldo_final`: a variação do saldo entre o último fechamento de dia e o atual comparada à soma dos lançamentos postados. Divergência vira o aviso `saldo_divergente` (avisos.py), nunca bloqueio.
+Conferência de uma rodada de captura (ADR-023): SÓ INFORMA, não trava o `dados_ate`. A rodada vale (`conferida=1`) quando terminou ok e sem aviso. Por conta bancária fica uma linha `saldo_final`: a variação do saldo entre o último fechamento de dia e o atual comparada à soma dos lançamentos postados. Divergência vira o aviso `saldo_divergente` (avisos.py), nunca bloqueio.
 
 - **Arquivo:** `gabi/dinheiro/conferencia.py` (57 linhas)
 - **Lê:** `conta`, `lancamento`, `saldo`
@@ -299,7 +299,7 @@ Despesas (fixas e avulsas): regras de criar, listar, mudar, dispensar, encerrar 
 - **Testes:** `tests/dinheiro/test_despesas.py`
 
 ### `gabi.dinheiro.despesas_empresa`
-Despesas de empresa pagas no PF, por mês: o que o Ricardo pode cobrar da ness/IONIC ou lançar na PJ (ele mesmo; nada é enviado, R2). Substitui o reembolso PJ, a cobrança e o lote do Nibo (ADR-023). Consome: lancamento, conta, empresa.
+Despesas de empresa pagas no PF, por mês: o que o Ricardo pode cobrar da ness/IONIC ou lançar na PJ (ele mesmo; nada é enviado, R2). Consome: lancamento, conta, empresa.
 
 - **Arquivo:** `gabi/dinheiro/despesas_empresa.py` (24 linhas)
 - **Lê:** `conta`, `empresa`, `lancamento`
@@ -317,7 +317,7 @@ Desvio do normal (AR8): um recorrente cujo valor deste mês foge do que ele cost
 - **Testes:** `tests/dinheiro/test_desvio.py`
 
 ### `gabi.dinheiro.emissores`
-Regras por emissor (quem paga cada conta): chaves normalizadas. Portado do gabi-fin/emissores.py SEM alterar a lógica.
+Regras por emissor (quem paga cada conta): chaves normalizadas. Lógica de referência protegida por testes.
 
 - **Arquivo:** `gabi/dinheiro/emissores.py` (55 linhas)
 - **Lê:** —
@@ -353,7 +353,7 @@ Quem gastou: o portador da conta (conta.usuarios), separado de "para quem" (de q
 - **Testes:** `tests/dinheiro/test_captura.py`, `tests/dinheiro/test_gastador.py`, `tests/rotas/test_dinheiro_api.py`
 
 ### `gabi.dinheiro.modelo`
-Passo opcional de modelo da classificação (lotes, teto de custo em `parametro`, texto de terceiros como dado, CPF mascarado). **Dormente em produção:** o cliente do modelo era injetado pela ponte do OpenRouter, que saiu no corte, então nada chama o modelo. A parte que ainda roda é a leitura do gasto do dia e do mês em `custo_modelo`, usada pelo cartão "Custo da Gabi" do painel (`GET /api/v1/custo`).
+Passo opcional de modelo da classificação (lotes, teto de custo em `parametro`, texto de terceiros como dado, CPF mascarado). **Dormente em produção:** nada injeta o cliente do modelo, então nada chama o modelo. A parte que ainda roda é a leitura do gasto do dia e do mês em `custo_modelo`, usada pelo cartão "Custo da Gabi" do painel (`GET /api/v1/custo`).
 
 - **Arquivo:** `gabi/dinheiro/modelo.py` (189 linhas)
 - **Lê:** `categoria`, `custo_modelo`, `lancamento`, `parametro`, `pessoa`
@@ -371,7 +371,7 @@ Valor de um lançamento em reais, a partir da transação crua do mcp.ai. Funç�
 - **Testes:** `tests/dinheiro/test_moeda.py`
 
 ### `gabi.dinheiro.nao_gasto`
-O que não é gasto: ajusta a natureza do lançamento depois do caixa.natureza (que fica intocado, provado pelo golden).
+O que não é gasto: ajusta a natureza do lançamento depois do caixa.natureza (que fica intocado, provado por teste de referência).
 
 - **Arquivo:** `gabi/dinheiro/nao_gasto.py` (119 linhas)
 - **Lê:** `conta`, `empresa`, `fatura`
@@ -380,7 +380,7 @@ O que não é gasto: ajusta a natureza do lançamento depois do caixa.natureza (
 - **Testes:** `tests/dinheiro/test_nao_gasto.py`
 
 ### `gabi.dinheiro.olhar_a_frente`
-Olhar à frente (ADR-037), parte financeira: o que vai virar problema nos próximos dias, só de tabelas locais (sem rede, sem modelo, sem gravar). Caixa projetado que fica negativo e a receber atrasado há 10 dias ou mais. Veio de gabi/antecipar.py; documentos e atividades saíram no corte do gabi-finance. Consome: dinheiro.projecao, cobrar.a_receber. O resumo da manhã só ganha o bloco quando há alerta.
+Olhar à frente (ADR-037), parte financeira: o que vai virar problema nos próximos dias, só de tabelas locais (sem rede, sem modelo, sem gravar). Caixa projetado que fica negativo e a receber atrasado há 10 dias ou mais. Documentos e atividades são do `gabi-brain`. Consome: dinheiro.projecao, cobrar.a_receber. O resumo da manhã só ganha o bloco quando há alerta.
 
 - **Arquivo:** `gabi/dinheiro/olhar_a_frente.py` (59 linhas)
 - **Lê:** —
@@ -398,7 +398,7 @@ Rodada única da fila de "para quem": sugestão pendente que hoje passa no crit�
 - **Testes:** `tests/dinheiro/test_para_quem_certeiro.py`
 
 ### `gabi.dinheiro.planilha`
-Validação das abas de compromissos (Compromissos, Parâmetros, Valores do mês). Portado do gabi-fin/planilha.py SEM alterar a lógica.
+Validação das abas de compromissos (Compromissos, Parâmetros, Valores do mês). Lógica de referência protegida por testes.
 
 - **Arquivo:** `gabi/dinheiro/planilha.py` (300 linhas)
 - **Lê:** —
@@ -407,7 +407,7 @@ Validação das abas de compromissos (Compromissos, Parâmetros, Valores do mês
 - **Testes:** `tests/dinheiro/test_golden_planilha.py`
 
 ### `gabi.dinheiro.previstas`
-Feriados nacionais e dia útil, portados do gabi-fin/previstas.py SEM alterar a lógica.
+Feriados nacionais e dia útil, protegidos por testes de referência.
 
 - **Arquivo:** `gabi/dinheiro/previstas.py` (52 linhas)
 - **Lê:** —
@@ -461,7 +461,7 @@ Rumo (T4.3): mês a mês, quanto entrou, quanto saiu, quanto sobrou, quanto se g
 - **Testes:** `tests/dinheiro/test_rumo.py`
 
 ### `gabi.dinheiro.sugestoes_agenda`
-Transforma evento de agenda que se repete todo mês no mesmo dia e fala de pagar em PERGUNTA do canal de decisão. Lê `agenda_evento` e `agenda_fonte`, que **ficam congeladas** na cópia do banco (nada mais as alimenta depois do corte): as sugestões de agenda financeira degradam até a etapa 3 decidir uma fonte. Ver `docs/operacao.md`.
+Transforma evento de agenda que se repete todo mês no mesmo dia e fala de pagar em PERGUNTA do canal de decisão. Lê `agenda_evento` e `agenda_fonte`, que nenhum código deste serviço alimenta: não surgem sugestões novas de agenda financeira. Ver `docs/operacao.md`.
 
 - **Arquivo:** `gabi/dinheiro/sugestoes_agenda.py` (68 linhas)
 - **Lê:** `agenda_evento`, `agenda_fonte`, `compromisso_linha`, `conta`, `pergunta`
@@ -490,7 +490,7 @@ Dinheiro em centavos inteiros (R7): nunca float no banco; na API, string decimal
 ## A receber (`gabi/cobrar`)
 
 ### `gabi.cobrar`
-Pacote do que a Gabi tem a receber: o que o Ricardo estimou (valor, data e pagador) e o casamento com o crédito que entra no extrato. As notas fiscais do Nibo saíram em 01/12/2026.
+Pacote do que a Gabi tem a receber: o que o Ricardo estimou (valor, data e pagador) e o casamento com o crédito que entra no extrato.
 
 - **Arquivo:** `gabi/cobrar/__init__.py` (0 linhas)
 - **Lê:** —
@@ -537,7 +537,7 @@ Formatação e relógio compartilhados pelos módulos de gabi/cobrar.
 ## Fontes (`gabi/fontes`)
 
 ### `gabi.fontes`
-Pacote dos clientes das fontes externas: hoje só o mcp.ai (Open Finance). A ponte e o cliente do Nibo saíram em 01/12/2026.
+Pacote dos clientes das fontes externas: só o mcp.ai (Open Finance).
 
 - **Arquivo:** `gabi/fontes/__init__.py` (0 linhas)
 - **Lê:** —
@@ -602,7 +602,7 @@ Ferramentas MCP de despesas fixas e avulsas (ADR-032): listar, criar, mudar daqu
 - **Testes:** `tests/mcp/test_despesas_mcp.py`
 
 ### `gabi.mcp.ferramentas_dia`
-Ferramentas MCP do dia: o resumo da manhã financeiro (escopo `trabalho`) e o `olhar_a_frente` financeiro (escopo `fin`). SÓ LEITURA; nenhuma ferramenta envia, apaga ou confirma (R1/R2/R14). Consome: dinheiro.agenda_financeira, dinheiro.olhar_a_frente, decisoes, envelope; recebe `executar` do servidor. Agenda e e-mail saíram no corte do gabi-finance.
+Ferramentas MCP do dia: o resumo da manhã financeiro (escopo `trabalho`) e o `olhar_a_frente` financeiro (escopo `fin`). SÓ LEITURA; nenhuma ferramenta envia, apaga ou confirma (R1/R2/R14). Consome: dinheiro.agenda_financeira, dinheiro.olhar_a_frente, decisoes, envelope; recebe `executar` do servidor. Agenda e e-mail são do `gabi-brain`.
 
 - **Arquivo:** `gabi/mcp/ferramentas_dia.py` (63 linhas)
 - **Lê:** —
@@ -685,7 +685,7 @@ Cadastros (/api/v1/cadastros/{tipo}): empresas, contas, pessoas, compromissos e 
 - **Testes:** `tests/rotas/test_cadastros_api.py`
 
 ### `gabi.rotas.cobrar`
-Rotas de Cobrar: o que vou receber (a receber: o que o Ricardo estimou, confirmado pelo Open Finance). Só o Ricardo (boss). Nada é enviado (R2). Reembolso PJ, comprovantes, rascunho de cobrança e pedidos saíram (ADR-023); notas fiscais e o Nibo saíram em 01/12/2026. Consome: cobrar.*.
+Rotas de Cobrar: o que vou receber (a receber: o que o Ricardo estimou, confirmado pelo Open Finance). Só o Ricardo (boss). Nada é enviado (R2). Consome: cobrar.*.
 
 - **Arquivo:** `gabi/rotas/cobrar.py` (71 linhas)
 - **Lê:** `lancamento`

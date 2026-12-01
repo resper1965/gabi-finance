@@ -1,6 +1,6 @@
 # Dados: as tabelas do banco
 
-O banco é um arquivo SQLite (`/var/lib/gabi-finance/gabi.db`, modo WAL, chaves estrangeiras ligadas). O esquema é criado e mantido só pelas migrações numeradas em `migrations/` (`python -m gabi.db` ou o `instalar.sh` as aplicam em ordem; `schema_versao` guarda as já aplicadas). **Esta página lista todas as 42 tabelas do banco migrado**, geradas do próprio esquema; `tests/test_docs.py` falha se uma tabela nova não for descrita aqui.
+O banco é um arquivo SQLite (`/var/lib/gabi-finance/gabi.db`, modo WAL, chaves estrangeiras ligadas). O esquema é criado e mantido só pelas migrações numeradas em `migrations/` (`python -m gabi.db` ou o `instalar.sh` as aplicam em ordem; `schema_versao` guarda as já aplicadas). **Esta página lista todas as 40 tabelas do banco migrado**, geradas do próprio esquema; `tests/test_docs.py` falha se uma tabela nova não for descrita aqui.
 
 Convenções que valem em todas as tabelas:
 
@@ -8,12 +8,11 @@ Convenções que valem em todas as tabelas:
 - **Datas** em texto ISO (`AAAA-MM-DD` ou instante UTC). Os vencimentos de contas são datas locais de São Paulo.
 - **Exclusão lógica** onde existe `excluido_em`; nada financeiro é apagado de verdade.
 - **Origem de cada decisão** (`*_origem`, `origem`): quem decidiu (regra, Ricardo, modelo, importação). A Gabi sugere e o Ricardo decide (R1).
-- "Lê" e "Grava" vêm das instruções SQL de cada módulo; veja [`modulos.md`](modulos.md) para o que cada um faz. As linhas marcadas "carregador" são gravadas pelo `gabi.importar` (carga única do staging, ver `docs/virada.md`).
+- "Lê" e "Grava" vêm das instruções SQL de cada módulo; veja [`modulos.md`](modulos.md) para o que cada um faz. As linhas marcadas "carregador" são gravadas pelo `gabi.importar` (carga de staging).
 
-## De onde vieram as tabelas
+## Esquema
 
-A base é a do `gabi-brain` na migração 0089. A **0090** derrubou as tabelas das áreas que saíram (agenda e e-mail sincronizados, Teams, contatos, envios, escuta, documentos e bens de família, projetos, atividades, anexos). A **0091** derrubou `pet`, `allowlist_vip` e `memoria` (minimização de dados: só o carregador as gravava). A **0092** não mexe em tabela: limpa as **linhas** que a cópia do brain traz e o gabi-finance não usa (avisos de tipos que ele não gera e `servico_falhou` de unidade do brain; perguntas abertas com efeito fora de `gabi.decisoes.EFEITOS`, que viram `expirada`; `pessoa.telefone` e tudo de `pessoa.dados` menos `responsavel_por` e `beneficiario`; eventos de agenda passados, privados, cancelados ou de calendário não liberado, e link, organizador e resposta dos que ficam; parâmetros dos módulos que saíram e o `mcp.url` do brain). As listas explícitas do que fica e do que sai estão em `tests/test_migracao_corte.py`. A decisão está em [`adr/039-corte-gabi-finance.md`](adr/039-corte-gabi-finance.md).
-
+O esquema é a soma das migrações de `migrations/` (a última é a 0094). As listas explícitas das tabelas e linhas que fazem parte do serviço estão em `tests/test_migracao_corte.py`; a decisão do que o serviço guarda está em [`adr/039-corte-gabi-finance.md`](adr/039-corte-gabi-finance.md).
 
 ## Base: acesso, auditoria e controle
 
@@ -99,7 +98,7 @@ Tokens dos agentes externos do MCP: só o hash fica guardado; `escopo` limita as
 ## Cadastros
 
 ### `categoria`
-Árvore de categorias (`pai_id`) e o `dono_padrao`. A coluna que ligava à categoria do Nibo saiu na migração 0094.
+Árvore de categorias (`pai_id`) e o `dono_padrao`.
 
 - **Colunas** (5): `id`*, `nome`, `pai_id`, `excluido_em`, `dono_padrao` (`*` = chave primária)
 - **Referências:** `dono_padrao` → `pessoa`, `pai_id` → `categoria`
@@ -173,7 +172,7 @@ Resultado das conferências automáticas por rodada (tipo, conta, `ok`, detalhe)
 Contas e cartões (Open Finance e manuais): instituição, tipo, apelido, se é PJ, titular, limite e vencimento da fatura.
 
 - **Colunas** (13): `id`*, `externo_id`, `instituicao`, `tipo`, `apelido`, `pj`, `estado`, `excluido_em`, `titular`, `limite_centavos`, `disponivel_centavos`, `vencimento_fatura`, `usuarios` (`*` = chave primária)
-- **Lida por:** `gabi.avisos`, `gabi.cobrar.a_receber`, `gabi.cobrar.receber_manual`, `gabi.dinheiro.classificar`, `gabi.dinheiro.conferencia`, `gabi.dinheiro.consultas`, `gabi.dinheiro.contas_pagar`, `gabi.dinheiro.despesas_empresa`, `gabi.dinheiro.esperados`, `gabi.dinheiro.fechamento`, `gabi.dinheiro.gastador`, `gabi.dinheiro.nao_gasto`, `gabi.dinheiro.repositorio`, `gabi.dinheiro.rodar`, `gabi.dinheiro.rumo`, `gabi.dinheiro.sugestoes_agenda`, `gabi.dinheiro.sugestoes_dono`, `gabi.rotas.contagens`, `gabi.rotas.dinheiro`, `gabi.rotas.gastos`
+- **Lida por:** `gabi.avisos`, `gabi.cobrar.a_receber`, `gabi.cobrar.receber_manual`, `gabi.dinheiro.classificar`, `gabi.dinheiro.conferencia`, `gabi.dinheiro.consultas`, `gabi.dinheiro.contas_pagar`, `gabi.dinheiro.despesas_empresa`, `gabi.dinheiro.fechamento`, `gabi.dinheiro.gastador`, `gabi.dinheiro.nao_gasto`, `gabi.dinheiro.repositorio`, `gabi.dinheiro.rodar`, `gabi.dinheiro.rumo`, `gabi.dinheiro.sugestoes_agenda`, `gabi.dinheiro.sugestoes_dono`, `gabi.rotas.contagens`, `gabi.rotas.dinheiro`, `gabi.rotas.gastos`
 - **Gravada por:** `gabi.decisoes`, `gabi.dinheiro.captura`, `gabi.rotas.cadastros`
 
 ### `conta_estado`
@@ -204,7 +203,7 @@ O extrato: um lançamento por movimento, com valor em centavos, classificação 
 
 - **Colunas** (31): `id`*, `conta_id`, `externo_id`, `data`, `valor_centavos`, `descricao_original`, `estabelecimento`, `forma`, `categoria_id`, `categoria_origem`, `para_quem_id`, `para_quem_origem`, `empresa_id`, `empresa_origem`, `frente_id`, `fatura_id`, `parcela`, `parcelas`, `data_compra`, `status`, `bruto_ref`, `natureza`, `operacao`, `categoria_banco`, `moeda`, `valor_original_centavos`, `convertido`, `natureza_manual`, `natureza_regra`, `gastador_id`, `gastador_origem` (`*` = chave primária)
 - **Referências:** `gastador_id` → `pessoa`, `empresa_id` → `empresa`, `para_quem_id` → `pessoa`, `categoria_id` → `categoria`, `conta_id` → `conta`
-- **Lida por:** `gabi.avisos`, `gabi.cobrar.a_receber`, `gabi.cobrar.receber_manual`, `gabi.dinheiro.assinaturas`, `gabi.dinheiro.conferencia`, `gabi.dinheiro.consultas`, `gabi.dinheiro.contas_pagar`, `gabi.dinheiro.despesas_empresa`, `gabi.dinheiro.esperados`, `gabi.dinheiro.favorecidos`, `gabi.dinheiro.fechamento`, `gabi.dinheiro.modelo`, `gabi.dinheiro.para_quem_fila`, `gabi.dinheiro.repositorio`, `gabi.dinheiro.rumo`, `gabi.dinheiro.sugestoes_dono`, `gabi.mcp.ferramentas_prop`, `gabi.rotas.cadastros`, `gabi.rotas.cobrar`, `gabi.rotas.contagens`, `gabi.rotas.gastos`
+- **Lida por:** `gabi.avisos`, `gabi.cobrar.a_receber`, `gabi.cobrar.receber_manual`, `gabi.dinheiro.assinaturas`, `gabi.dinheiro.conferencia`, `gabi.dinheiro.consultas`, `gabi.dinheiro.contas_pagar`, `gabi.dinheiro.despesas_empresa`, `gabi.dinheiro.favorecidos`, `gabi.dinheiro.fechamento`, `gabi.dinheiro.modelo`, `gabi.dinheiro.para_quem_fila`, `gabi.dinheiro.repositorio`, `gabi.dinheiro.rumo`, `gabi.dinheiro.sugestoes_dono`, `gabi.mcp.ferramentas_prop`, `gabi.rotas.cadastros`, `gabi.rotas.cobrar`, `gabi.rotas.contagens`, `gabi.rotas.gastos`
 - **Gravada por:** `gabi.decisoes`, `gabi.dinheiro.captura`, `gabi.dinheiro.classificar`, `gabi.dinheiro.gastador`, `gabi.dinheiro.nao_gasto`, `gabi.dinheiro.regras`, `gabi.mcp.ferramentas_agir`, `gabi.rotas.dinheiro`
 
 ### `regra`
@@ -290,17 +289,17 @@ Proposta de baixa de um a receber manual contra um lançamento.
 - **Gravada por:** `gabi.cobrar.receber_manual`
 
 
-## Resíduo do corte (ficam por decisão)
+## Tabelas sem gravador no serviço
 
 ### `agenda_estado`
-Estado do staging da agenda financeira. Só o carregador grava.
+Estado do staging da agenda financeira. Só o carregador (`gabi.importar`) grava.
 
 - **Colunas** (7): `chave`*, `item`, `emissor`, `vencimento`, `valor_centavos`, `status`, `visto_em` (`*` = chave primária)
 - **Lida por:** —
 - **Gravada por:** `gabi.importar`
 
 ### `agenda_evento`
-Eventos de agenda. **Congelada**: `dinheiro.sugestoes_agenda` ainda lê, mas nada alimenta mais. A 0092 deixou só os futuros, não privados, não cancelados e de calendário liberado, sem `link_reuniao`, `organizador_nome` e `resposta`.
+Eventos de agenda que `dinheiro.sugestoes_agenda` lê. Nenhum código do serviço grava nesta tabela; `link_reuniao`, `organizador_nome` e `resposta` ficam vazios.
 
 - **Colunas** (20): `id`*, `fonte_id`, `externo_id`, `inicio_utc`, `fim_utc`, `dia_local`, `dia_fim_local`, `dia_inteiro`, `titulo`, `link_reuniao`, `participantes_qtd`, `status`, `etag`, `atualizado_origem`, `privado`, `ical_uid`, `livre`, `resposta`, `organizador_nome`, `serie_id` (`*` = chave primária)
 - **Referências:** `fonte_id` → `agenda_fonte`
@@ -308,21 +307,21 @@ Eventos de agenda. **Congelada**: `dinheiro.sugestoes_agenda` ainda lê, mas nad
 - **Gravada por:** — (só a migração ou nenhum código)
 
 ### `agenda_eventos`
-Eventos do staging da agenda financeira. Só o carregador grava.
+Eventos do staging da agenda financeira. Só o carregador (`gabi.importar`) grava.
 
 - **Colunas** (8): `chave`*, `em`, `item`, `emissor`, `vencimento`, `valor_centavos`, `evento`, `detalhe` (`*` = chave primária)
 - **Lida por:** —
 - **Gravada por:** `gabi.importar`
 
 ### `agenda_fonte`
-Fontes de agenda. **Congelada** depois do corte (ver `operacao.md`).
+Fontes de agenda lidas por `dinheiro.sugestoes_agenda`. Nenhum código do serviço grava nesta tabela (ver [`operacao.md`](operacao.md#limitação-conhecida-agenda-financeira)).
 
 - **Colunas** (11): `id`*, `conta`, `provedor`, `calendario_id`, `nome`, `estado`, `auth`, `sync_token`, `sincronizada_em`, `recarga_em`, `ultimo_erro` (`*` = chave primária)
 - **Lida por:** `gabi.dinheiro.sugestoes_agenda`
 - **Gravada por:** — (só a migração ou nenhum código)
 
 ### `custo_modelo`
-Gasto em dólares com o modelo, por tarefa. Lido só pelo cartão "Custo da Gabi"; sem gravador depois do corte.
+Gasto em dólares com o modelo, por tarefa. Lido só pelo cartão "Custo da Gabi"; nenhum código do serviço grava nela.
 
 - **Colunas** (4): `id`*, `em`, `custo_usd`, `tarefa` (`*` = chave primária)
 - **Lida por:** `gabi.dinheiro.modelo`
