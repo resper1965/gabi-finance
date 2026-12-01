@@ -7,5 +7,5 @@ Por banco: C6 BANK R$ 25.000,00 · itau R$ 1.800,00
 • 09/11–15/11: sai R$ 0,00, menor saldo R$ 8.656,50
 • 16/11–18/11: sai R$ 0,00, menor saldo R$ 8.656,50
 Sem falta de caixa no período
-Entradas: só as notas (NFS-e) previstas contam; o resto não entra na previsão.
+Entradas: só o que você estimou a receber, com data a vir, conta; o resto não entra na previsão.
 Com recorrentes esperadas (médias, +R$ 10.208,00 em entradas): menor saldo R$ 8.656,50, em 18/11 R$ 18.864,50

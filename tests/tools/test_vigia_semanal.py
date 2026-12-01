@@ -27,7 +27,7 @@ def test_ignora_unit_alheia():
 
 def test_fontes_paradas():
     env = {"fontes": [{"nome": "open-finance", "estado": "ok"}, {"nome": "agenda", "estado": "parada"},
-                      {"nome": "notas-nibo", "estado": "em_espera"}, {"nome": "correio", "estado": "erro"},
+                      {"nome": "outra-fonte", "estado": "em_espera"}, {"nome": "correio", "estado": "erro"},
                       {"nome": "open-finance", "estado": "nao_conferida"}]}
     assert vs.fontes_paradas(env) == ["agenda", "correio"]
     assert vs.fontes_paradas({}) == []
@@ -41,8 +41,8 @@ def test_promessas_le_a_contagem():
 
 def test_texto_tudo_ok_e_com_problemas():
     assert vs.texto([], [], 0) == "Vigia semanal: tudo ok (serviços no ar, dados em dia, 0 promessas sem escrita)."
-    t = vs.texto(["gabi-finance-saldos.service"], ["notas-nibo"], 2)
-    assert t.startswith("Vigia semanal:") and "gabi-finance-saldos.service" in t and "notas-nibo" in t and "2 promessas" in t
+    t = vs.texto(["gabi-finance-saldos.service"], ["outra-fonte"], 2)
+    assert t.startswith("Vigia semanal:") and "gabi-finance-saldos.service" in t and "outra-fonte" in t and "2 promessas" in t
     assert "não consegui" in vs.texto([], [], None)
 
 

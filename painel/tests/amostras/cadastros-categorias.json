@@ -5,7 +5,6 @@
     "dono_padrao": null,
     "excluido_em": null,
     "id": 4,
-    "nibo_category_id": null,
     "nome": "Assinaturas",
     "pai_id": null
    },
@@ -13,7 +12,6 @@
     "dono_padrao": null,
     "excluido_em": null,
     "id": 5,
-    "nibo_category_id": null,
     "nome": "Casa",
     "pai_id": null
    },
@@ -21,7 +19,6 @@
     "dono_padrao": null,
     "excluido_em": null,
     "id": 1,
-    "nibo_category_id": null,
     "nome": "Mercado",
     "pai_id": null
    },
@@ -29,7 +26,6 @@
     "dono_padrao": null,
     "excluido_em": null,
     "id": 3,
-    "nibo_category_id": null,
     "nome": "Receita",
     "pai_id": null
    },
@@ -37,7 +33,6 @@
     "dono_padrao": null,
     "excluido_em": null,
     "id": 2,
-    "nibo_category_id": null,
     "nome": "Transporte",
     "pai_id": null
    }
@@ -46,11 +41,6 @@
  "dados_ate": "2026-10-08T17:00:30Z",
  "desatualizado": false,
  "fontes": [
-  {
-   "estado": "ok",
-   "nome": "notas-nibo",
-   "ultima": "2026-10-08T17:00:30Z"
-  },
   {
    "estado": "ok",
    "nome": "open-finance",

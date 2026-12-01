@@ -19,7 +19,7 @@ const lanc = (conta: string) => {
   const base = amostra("lancamentos-pendentes");
   return { ...base, dados: { ...base.dados, itens: [{ ...base.dados.itens[0], conta }] } };
 };
-const contas = (usuarios: string[]) => com("cadastros-contas", { itens: [{ id: 9, externo_id: "x", instituicao: "Itaú", tipo: "CREDIT", apelido: "VISA INFINITE  ", pj: false, estado: "sim", titular: "RICARDO", limite: null, nibo_account_id: null, usuarios, origem: "open_finance", excluido_em: null }] });
+const contas = (usuarios: string[]) => com("cadastros-contas", { itens: [{ id: 9, externo_id: "x", instituicao: "Itaú", tipo: "CREDIT", apelido: "VISA INFINITE  ", pj: false, estado: "sim", titular: "RICARDO", limite: null, usuarios, origem: "open_finance", excluido_em: null }] });
 
 test("cartao com dois usuarios so oferece eles e os donos coletivos; quem so recebe nunca aparece", async () => {
   apiFalsa({ "lancamentos-pendentes": lanc("VISA INFINITE"), "cadastros-pessoas": pessoas(), "cadastros-contas": contas(["ricardo", "louise"]) });

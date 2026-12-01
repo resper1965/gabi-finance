@@ -10,11 +10,11 @@ export const useProveniencia = () => useContext(ProvContext);
 /** Uma entrada que alimenta um número: o nome como aparece no envelope (ou o registro interno de onde sai) e o papel dela no cálculo. */
 export interface FonteEvidencia { nome: string; papel: string }
 
-/** Entradas conhecidas. open-finance e notas-nibo vêm no envelope com estado; a planilha e o cadastro de despesas são registros
+/** Entradas conhecidas. open-finance vem no envelope com estado; a estimativa de a receber, a planilha e o cadastro de despesas são registros
  *  internos que o envelope não descreve (o quadro diz isso em vez de inventar um estado). */
 export const FONTE = {
   extrato: (papel = "saldos e extratos do banco"): FonteEvidencia => ({ nome: "open-finance", papel }),
-  notas: (papel = "notas fiscais do Nibo"): FonteEvidencia => ({ nome: "notas-nibo", papel }),
+  estimativa: (papel = "o que você estimou a receber"): FonteEvidencia => ({ nome: "a receber estimado", papel }),
   planilha: (papel = "contas a pagar do mês"): FonteEvidencia => ({ nome: "planilha de compromissos", papel }),
   despesas: (papel = "saídas previstas"): FonteEvidencia => ({ nome: "cadastro de despesas", papel }),
 };

@@ -25,7 +25,7 @@ def test_rodada_ok_grava_contagens_e_fim(con):
 
 def test_rodada_com_erro_grava_status_erro_e_relevanta(con):
     with pytest.raises(RuntimeError, match="banco caiu"):
-        with registrar_rodada(con, "nibo"):
+        with registrar_rodada(con, "fonte-teste"):
             raise RuntimeError("banco caiu")
     linha = con.execute("select status, erro, fim from rodada").fetchone()
     assert linha["status"] == "erro" and "banco caiu" in linha["erro"] and linha["fim"] is not None

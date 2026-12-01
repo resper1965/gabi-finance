@@ -9,36 +9,13 @@ import { useToast } from "../../lib/toast";
 import { useApi } from "../../lib/useApi";
 
 interface PropostaManual { id: number; confianca: number; motivo: string; data: string; descricao: string | null; valor: string }
-interface Item { pagador: string; situacao: string; esperado: string; recebido: string | null; recebido_em: string | null; dia_esperado?: string; vencimento?: string; numero?: string; dias_atraso?: number; extrato?: { descricao: string | null; conta?: string } | null; id?: number; conta?: string | null; observacao?: string | null; proposta?: PropostaManual | null }
+interface Item { pagador: string; situacao: string; esperado: string; recebido: string | null; recebido_em: string | null; vencimento?: string; extrato?: { descricao: string | null; conta?: string } | null; id?: number; conta?: string | null; observacao?: string | null; proposta?: PropostaManual | null }
 interface Totais { esperado: string; recebido: string; falta: string; atrasado: string }
-interface Dados { mes: string; recorrentes: Item[]; notas: Item[]; manuais: Item[]; totais: { recorrentes: Totais; notas: Totais; manuais: Totais } }
+interface Dados { mes: string; manuais: Item[]; totais: { manuais: Totais } }
 
 const SITUACAO: Record<string, [TipoEtiqueta, string]> = {
-  recebido: ["ok", "Já entrou"], a_receber: ["parado", "Ainda não venceu"], atrasado: ["erro", "Atrasado"], nibo_diz_pago: ["conferir", "Nibo diz pago: conferir no extrato"], credito_provavel: ["conferir", "Crédito provável no extrato: confirme em Notas a receber"],
+  recebido: ["ok", "Já entrou"], a_receber: ["parado", "Ainda não venceu"], atrasado: ["erro", "Atrasado"], credito_provavel: ["conferir", "Crédito provável no extrato: confirme aqui"],
 };
-
-function Tabela({ itens, ref_ }: { itens: Item[]; ref_: "dia" | "nota" }) {
-  return (
-    <div className="tabela-rolagem"><table className="tabela">
-      <thead><tr><th>Quem</th><th>{ref_ === "dia" ? "Dia costumeiro" : "Vence"}</th><th className="num">Esperado</th><th>Entrou no extrato</th><th>Situação</th></tr></thead>
-      <tbody>
-        {itens.map((i, k) => {
-          const [tipo, texto] = SITUACAO[i.situacao] ?? ["conferir", i.situacao];
-          const dia = ref_ === "dia" ? i.dia_esperado : i.vencimento;
-          return (
-            <tr key={k}>
-              <td><span className="forte">{i.pagador}</span>{i.numero && <span className="celula-sub">nota <span className="mono">{i.numero}</span></span>}</td>
-              <td className="mono">{dia ? dataCurta(dia) : "—"}</td><td className="num forte"><Valor valor={i.esperado} /></td>
-              <td>{i.recebido ? <><Valor valor={i.recebido} />{i.recebido_em ? <> em <span className="mono">{dataCurta(i.recebido_em)}</span></> : ""}
-                {i.extrato?.descricao && <span className="celula-sub">{i.extrato.descricao}{i.extrato.conta ? ` · ${i.extrato.conta}` : ""}</span>}</> : <span className="suave">—</span>}</td>
-              <td><Etiqueta tipo={tipo} texto={i.situacao === "atrasado" && i.dias_atraso ? `${texto} · ${i.dias_atraso} dia(s)` : texto} /></td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table></div>
-  );
-}
 
 function TabelaManuais({ itens, recarregar }: { itens: Item[]; recarregar: () => void }) {
   const avisar = useToast();
@@ -77,30 +54,20 @@ function TabelaManuais({ itens, recarregar }: { itens: Item[]; recarregar: () =>
 
 const resumo = (t: Totais) => <>esperado <Valor valor={t.esperado} /> · entrou <Valor valor={t.recebido} /> · falta <Valor valor={t.falta} /></>;
 
-/** Cobrar › A receber: o que se espera receber no mês e se já entrou. Dois blocos, não somar (o pagador de uma nota pode ser também um recorrente do extrato). */
+/** Cobrar › A receber: o que você estimou receber no mês (valor, data e pagador) e se já entrou. O extrato só propõe o crédito; quem confirma é você. */
 export function AReceber() {
   const leitura = useApi<Dados>("/api/v1/cobrar/a-receber");
   return (
     <Painel leitura={leitura} arquivo="a receber">
       {(d) => (
         <div className="pilha" style={{ gap: 32, maxWidth: 1120 }}>
-          <Bloco titulo="Quem costuma pagar todo mês" nota={resumo(d.totais.recorrentes)}>
-            <section role="region" aria-label="Recebimentos recorrentes">
-              {d.recorrentes.length ? <Tabela itens={d.recorrentes} ref_="dia" /> : <Vazio frase="Nenhum pagador regular identificado no extrato." />}
-            </section>
-          </Bloco>
-          <Bloco titulo="Notas fiscais do mês" nota={resumo(d.totais.notas)}>
-            <section role="region" aria-label="Notas do mês">
-              {d.notas.length ? <Tabela itens={d.notas} ref_="nota" /> : <Vazio frase="Nenhuma nota com vencimento neste mês." />}
-            </section>
-          </Bloco>
           <Bloco titulo="Lançados por você" nota={resumo(d.totais.manuais)}>
             <section role="region" aria-label="Lançados por você">
               {d.manuais.length ? <TabelaManuais itens={d.manuais} recarregar={leitura.recarregar} /> : <Vazio frase="Nada lançado por você para este mês." />}
             </section>
           </Bloco>
           <p className="miudo" style={{ maxWidth: "75ch" }}>Valor negativo nos lançados por você é desconto ou adiantamento: abate o esperado. </p>
-          <p className="miudo" style={{ maxWidth: "75ch" }}>"Já entrou" = crédito visto no extrato (recorrentes) ou confirmado por você (notas). O Nibo é defasado: "pago" lá não conta como recebido.</p>
+          <p className="miudo" style={{ maxWidth: "75ch" }}>"Já entrou" = crédito do extrato que você confirmou. Transferência entre as suas contas não é entrada.</p>
         </div>
       )}
     </Painel>

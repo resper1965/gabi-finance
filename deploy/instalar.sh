@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Instala o gabi-finance. Idempotente. Só toca em: usuários gabifinance e gabifinance-fontes, /opt/gabi-finance, /var/lib/gabi-finance,
+# Instala o gabi-finance. Idempotente. Só toca em: o usuário gabifinance, /opt/gabi-finance, /var/lib/gabi-finance,
 # /var/backups/gabi-finance, /etc/gabi-finance (pasta vazia, 0755) e as unidades systemd gabi-finance-*. Não toca no serviço anterior (a produção que ele substitui) nem abre porta nenhuma.
 # As unidades ficam INSTALADAS E DESLIGADAS: quem liga é a virada (docs/virada.md), depois da conferência lado a lado com o serviço anterior.
 # A API escuta em socket Unix (/run/gabi-finance/api.sock, pasta 0700): nenhuma porta TCP.
@@ -14,7 +14,6 @@ umask 022
 
 AQUI="$(cd "$(dirname "$0")/.." && pwd)"
 id gabifinance >/dev/null 2>&1 || useradd --system --home-dir /var/lib/gabi-finance --shell /usr/sbin/nologin gabifinance
-id gabifinance-fontes >/dev/null 2>&1 || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin gabifinance-fontes
 install -d -o gabifinance -g gabifinance -m 700 /var/lib/gabi-finance /var/lib/gabi-finance/bruto /var/lib/gabi-finance/locks /var/backups/gabi-finance
 install -d -o root -g root -m 755 /opt/gabi-finance /etc/gabi-finance
 
@@ -67,14 +66,20 @@ find /opt/gabi-finance -name __pycache__ -prune -exec rm -rf {} +
 /opt/gabi-finance/venv/bin/pip install --quiet --require-virtualenv -r "$AQUI/requirements.lock"
 chown -R root:root /opt/gabi-finance
 
-install -m 644 "$AQUI"/deploy/gabi-finance-api.service "$AQUI"/deploy/gabi-finance-mcp.service "$AQUI"/deploy/gabi-finance-fontes.service "$AQUI"/deploy/gabi-finance-backup.service \
+install -m 644 "$AQUI"/deploy/gabi-finance-api.service "$AQUI"/deploy/gabi-finance-mcp.service "$AQUI"/deploy/gabi-finance-backup.service \
   "$AQUI"/deploy/gabi-finance-backup.timer "$AQUI"/deploy/gabi-finance-saldos.service "$AQUI"/deploy/gabi-finance-saldos.timer \
-  "$AQUI"/deploy/gabi-finance-extratos.service "$AQUI"/deploy/gabi-finance-extratos.timer "$AQUI"/deploy/gabi-finance-notas.service \
-  "$AQUI"/deploy/gabi-finance-notas.timer "$AQUI"/deploy/gabi-finance-avisos.service "$AQUI"/deploy/gabi-finance-avisos.timer "$AQUI"/deploy/gabi-finance-falha@.service "$AQUI"/deploy/gabi-finance-exportacao.service "$AQUI"/deploy/gabi-finance-exportacao.timer \
+  "$AQUI"/deploy/gabi-finance-extratos.service "$AQUI"/deploy/gabi-finance-extratos.timer \
+  "$AQUI"/deploy/gabi-finance-avisos.service "$AQUI"/deploy/gabi-finance-avisos.timer "$AQUI"/deploy/gabi-finance-falha@.service "$AQUI"/deploy/gabi-finance-exportacao.service "$AQUI"/deploy/gabi-finance-exportacao.timer \
   "$AQUI"/deploy/gabi-finance-telegram.service "$AQUI"/deploy/gabi-finance-telegram.timer /etc/systemd/system/
+# O Nibo foi descartado (01/12/2026): numa VPS que ainda tem a ponte e o timer de notas, eles são desligados e removidos (idempotente; nada acontece se não existirem).
+for u in gabi-finance-notas.timer gabi-finance-notas.service gabi-finance-fontes.service; do
+  systemctl stop "$u" >/dev/null 2>&1 || true
+  systemctl disable "$u" >/dev/null 2>&1 || true
+  rm -f "/etc/systemd/system/$u"
+done
 systemctl daemon-reload
 # Nada é ligado aqui (nem enable, nem start, nem restart): a virada liga na ordem certa (docs/virada.md). Uma reinstalação por cima de um
-# gabi-finance já ligado também não reinicia nada; depois dela rode `systemctl restart gabi-finance-fontes gabi-finance-api gabi-finance-mcp`.
+# gabi-finance já ligado também não reinicia nada; depois dela rode `systemctl restart gabi-finance-api gabi-finance-mcp`.
 
 echo "OK: gabi-finance instalado; nenhuma unidade foi ligada."
 echo "Conferir as unidades instaladas:  systemctl list-unit-files 'gabi-finance-*'   (esperado: todas disabled)"

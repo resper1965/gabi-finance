@@ -25,10 +25,10 @@ def comp(con, id_, venc, estado, valor, origem="linha", forma=""):
     con.execute("insert into compromisso(id, origem, nome, vencimento, valor_centavos, estado, forma) values (?,?,?,?,?,?,?)", (id_, origem, id_, venc, valor, estado, forma))
 
 
-def nota(con, venc, liquido, status="autorizada", pago=0, tomador="X", doc="1"):
-    i = next(_n)
-    con.execute("insert into nota_fiscal(id, numero, emissao, status, valor_bruto_centavos, tomador_nome, tomador_doc, vencimento, valor_liquido_centavos, nibo_pago, importado_em, atualizado_em) "
-                "values (?,?,?,?,?,?,?,?,?,?,'x','x')", (f"n{i}", str(i), venc, status, liquido, tomador, doc, venc, liquido, pago))
+def a_receber(con, venc, valor, estado="aberto", pagador="X"):
+    """O que o Ricardo estimou (valor, data e pagador): é a única fonte de entradas da projeção."""
+    con.execute("insert into receber_manual(pagador, valor_centavos, vencimento, estado, quem, criado_em, atualizado_em) values (?,?,?,?,'ricardo','x','x')",
+                (pagador, valor, venc, estado))
 
 
 def dia(r, iso):
@@ -84,34 +84,33 @@ def test_compromisso_sem_valor_nao_inventa_saida(con):
     assert dia(projetar(con, HOJE, 5), "2026-10-18")["saidas_centavos"] == 0
 
 
-def test_nota_a_vencer_entra_pelo_liquido_no_vencimento(con):
-    nota(con, "2026-10-25", 2226122)
+def test_a_receber_estimado_entra_no_dia_do_vencimento(con):
+    a_receber(con, "2026-10-25", 2226122)
     r = projetar(con, HOJE, 12)
     assert dia(r, "2026-10-25")["entradas_centavos"] == 2226122 and dia(r, "2026-10-27")["saldo_centavos"] == 1000000 + 2226122
 
 
-def test_nota_vencida_e_nao_baixada_nao_entra_como_entrada(con):
-    nota(con, "2026-09-20", 999900)            # 26 dias de vencida: fila de conferência, não previsão
-    nota(con, "2026-05-10", 500000)
-    r = projetar(con, HOJE, 10)
-    assert all(d["entradas_centavos"] == 0 for d in r)
+def test_a_receber_vencido_e_nao_recebido_nao_entra_como_entrada(con):
+    a_receber(con, "2026-09-20", 999900)       # já venceu e não caiu no extrato: não há como saber o dia
+    a_receber(con, "2026-05-10", 500000)
+    assert all(d["entradas_centavos"] == 0 for d in projetar(con, HOJE, 10))
 
 
-def test_nota_ja_marcada_paga_no_nibo_ou_cancelada_nao_entra(con):
-    nota(con, "2026-10-25", 111100, pago=1); nota(con, "2026-10-25", 222200, status="cancelada"); nota(con, "2026-10-25", 333300, status="negada")
+def test_a_receber_recebido_cancelado_sem_data_ou_negativo_nao_entra(con):
+    a_receber(con, "2026-10-25", 111100, estado="recebido"); a_receber(con, "2026-10-25", 222200, estado="cancelado")
+    a_receber(con, "2026-10-25", -333300)      # desconto ou adiantamento não é entrada
+    con.execute("insert into receber_manual(pagador, valor_centavos, vencimento, estado, quem, criado_em, atualizado_em) values ('Sem data', 444400, NULL, 'aberto', 'ricardo', 'x', 'x')")
     assert all(d["entradas_centavos"] == 0 for d in projetar(con, HOJE, 12))
 
 
-def test_projecao_de_contrato_recorrente_entra_so_se_a_data_ainda_nao_passou(con):
-    for mes in ("2026-07", "2026-08", "2026-09"):
-        nota(con, f"{mes}-25", 100000, tomador="REC", doc="9")
-    r = projetar(con, HOJE, 45)
-    assert dia(r, "2026-10-25")["entradas_centavos"] == 100000 and dia(r, "2026-11-25")["entradas_centavos"] == 100000
+def test_a_receber_somados_no_mesmo_dia(con):
+    a_receber(con, "2026-10-25", 100000, pagador="A"); a_receber(con, "2026-10-25", 50000, pagador="B")
+    assert dia(projetar(con, HOJE, 12), "2026-10-25")["entradas_centavos"] == 150000
 
 
 def test_valor_em_centavos_inteiros(con):
     comp(con, "a:2026-10", "2026-10-18", "aberto", 33333)
-    nota(con, "2026-10-19", 66667)
+    a_receber(con, "2026-10-19", 66667)
     assert all(isinstance(d[k], int) for d in projetar(con, HOJE, 5) for k in ("entradas_centavos", "saidas_centavos", "saldo_centavos"))
 
 

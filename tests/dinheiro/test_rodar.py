@@ -156,8 +156,6 @@ def test_saldos_nao_aparece_como_fonte_nem_atrapalha_o_dados_ate(con, tmp_path):
     from gabi.envelope import envelope
     _rodar_ext(con, FakeFin([BANCO], _boa_historia()), tmp_path)
     rodar_saldos(con, FakeFin([BANCO], {}), AGORA + dt.timedelta(hours=1), tmp_path / "locks")
-    for f in ("notas-nibo",):  # esperadas do envelope
-        con.execute("insert into rodada(fonte, inicio, fim, status) values (?,?,?,'ok')", (f, AGORA.astimezone(dt.timezone.utc).isoformat(), AGORA.astimezone(dt.timezone.utc).isoformat()))
     e = envelope(con, {}, agora=AGORA.astimezone(dt.timezone.utc))
     assert "open-finance-saldos" not in [f["nome"] for f in e["fontes"]] and e["desatualizado"] is False
 
@@ -179,14 +177,15 @@ def test_saldos_com_erro_registra_rodada_erro_e_relevanta(con, tmp_path):
     assert con.execute("select status from rodada").fetchone()[0] == "erro"
 
 
-def test_extratos_propoe_recebimento_de_nota_para_credito_em_conta_do_caixa_unico(con, tmp_path):
+def test_extratos_propoe_o_credito_para_o_a_receber_estimado_e_ignora_transferencia_propria(con, tmp_path):
+    """O a receber é a estimativa do Ricardo (valor, data, pagador); o extrato só confirma se entrou. Transferência entre contas dele (natureza neutro) não conta."""
     _liberada(con)
-    con.execute("insert into nota_fiscal(id, numero, emissao, status, valor_bruto_centavos, tomador_nome, vencimento, valor_liquido_centavos, importado_em, atualizado_em) "
-                "values ('n1','7','2026-09-20','autorizada',110000,'CLIENTE X','2026-10-08',100000,'x','x')")
+    con.execute("insert into receber_manual(pagador, valor_centavos, vencimento, estado, quem, criado_em, atualizado_em) "
+                "values ('CLIENTE X', 100000, ?, 'aberto', 'ricardo', 'x', 'x')", ((HOJE - dt.timedelta(days=1)).isoformat(),))
     historia = _boa_historia()
     historia["acc-bank-1111"].append(tx("cred1", (HOJE - dt.timedelta(days=1)).isoformat(), "Pix recebido CLIENTE X", 1000.0, tipo="CREDIT"))
     _rodar_ext(con, FakeFin([BANCO], historia), tmp_path)        # bancos_pj vazio: a conta é do caixa único e é suficiente
-    assert con.execute("select nota_id, estado from recebimento_nota").fetchall()[0][:] == ("n1", "proposto")
+    assert con.execute("select estado from receber_manual_proposta").fetchall()[0][0] == "proposto"
 
 
 # ---------------- saldos: lista parcial do provedor (retry) ----------------

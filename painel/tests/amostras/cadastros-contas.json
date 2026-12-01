@@ -9,7 +9,6 @@
     "id": 1,
     "instituicao": "C6",
     "limite": null,
-    "nibo_account_id": null,
     "origem": "open_finance",
     "pj": false,
     "tipo": "BANK",
@@ -24,7 +23,6 @@
     "id": 2,
     "instituicao": "Itau",
     "limite": "5000.00",
-    "nibo_account_id": null,
     "origem": "open_finance",
     "pj": false,
     "tipo": "CREDIT",
@@ -36,11 +34,6 @@
  "dados_ate": "2026-10-08T17:00:30Z",
  "desatualizado": false,
  "fontes": [
-  {
-   "estado": "ok",
-   "nome": "notas-nibo",
-   "ultima": "2026-10-08T17:00:30Z"
-  },
   {
    "estado": "ok",
    "nome": "open-finance",

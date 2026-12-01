@@ -57,14 +57,12 @@ def _guarda_csrf(request: Request) -> JSONResponse | None:
     return None
 
 
-def criar_app(banco: Path, permite_tcp_local: bool = False, relogio=None, origens_confiaveis=(), fontes=None) -> FastAPI:
+def criar_app(banco: Path, permite_tcp_local: bool = False, relogio=None, origens_confiaveis=()) -> FastAPI:
     """permite_tcp_local=False é o padrão de produção: só o socket Unix do serviço é origem confiável."""
     app = FastAPI(title="gabi-finance", docs_url=None, redoc_url=None)
     app.state.banco = Path(banco)
     app.state.permite_tcp_local = permite_tcp_local
     app.state.origens_confiaveis = frozenset(o.rstrip("/") for o in origens_confiaveis)
-    from gabi.fontes.ambiente import fontes_do_ambiente
-    app.state.fontes = fontes if fontes is not None else fontes_do_ambiente()  # fábrica do Nibo (injetável nos testes)
     app.state.relogio = relogio or (lambda: dt.datetime.now(ZoneInfo("America/Sao_Paulo")))  # injetável nos testes
 
     @app.exception_handler(HTTPException)

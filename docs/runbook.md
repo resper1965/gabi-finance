@@ -5,8 +5,8 @@ Procedimentos para quem opera o serviço. A visão geral do dia a dia (timers, l
 Convenção: `BANCO=/var/lib/gabi-finance/gabi.db` e `PY=/opt/gabi-finance/venv/bin/python`. Comandos de administração rodam como `gabifinance` (`sudo -u gabifinance …`) **a partir de `/opt/gabi-finance`**. A VPS não tem o `sqlite3`; para consultar o banco use `$PY -c "import sqlite3; ..."`.
 
 ## Subir e parar
-- Status: `systemctl is-active gabi-finance-fontes gabi-finance-api gabi-finance-mcp` → três `active`.
-- Reiniciar (nesta ordem, porque a API e o MCP falam com a ponte): `sudo systemctl restart gabi-finance-fontes gabi-finance-api gabi-finance-mcp`. Parar: `sudo systemctl stop gabi-finance-api`.
+- Status: `systemctl is-active gabi-finance-api gabi-finance-mcp` → dois `active`.
+- Reiniciar: `sudo systemctl restart gabi-finance-api gabi-finance-mcp`. Parar: `sudo systemctl stop gabi-finance-api`.
 - Logs: `journalctl -u gabi-finance-api -n 50 --no-pager`.
 - **Instalar versão nova** (depois do merge): no clone, `cd painel && npm ci && npm run build` (a saída `gabi/painel/` é ignorada pelo git e o instalador copia `gabi/` do clone, então o painel tem de estar compilado antes) e então `sudo bash deploy/instalar.sh --confirmo-backup-exportado`. O instalador faz backup do banco, troca o código sem janela vazia e **não reinicia nada**: depois rode o `restart` acima.
 - Socket: `ls -ld /run/gabi-finance` → `drwx------ gabifinance`; `ss -ltn | grep -E ':8080|:8000'` → **vazio** (a API não tem porta TCP). Se aparecer, **pare o serviço** e investigue. O MCP escuta só em `127.0.0.1:8082`.
@@ -30,7 +30,7 @@ Backups: o diário (`/var/backups/gabi-finance/gabi-finance-AAAA-MM-DD.sqlite`),
 3. **Guardar o banco atual:** `sudo cp -p /var/lib/gabi-finance/gabi.db /var/backups/gabi-finance/gabi.db.antes-restaurar-$(date +%F-%H%M)`.
 4. **Trocar o banco:** `sudo cp <backup escolhido> /var/lib/gabi-finance/gabi.db && sudo rm -f /var/lib/gabi-finance/gabi.db-wal /var/lib/gabi-finance/gabi.db-shm && sudo chown gabifinance:gabifinance /var/lib/gabi-finance/gabi.db && sudo chmod 600 /var/lib/gabi-finance/gabi.db`.
 5. **Conferir integridade:** `cd /opt/gabi-finance && sudo -u gabifinance $PY -c "import sqlite3; print(sqlite3.connect('/var/lib/gabi-finance/gabi.db').execute('pragma integrity_check').fetchone()[0])"` deve imprimir `ok`.
-6. **Religar:** `sudo systemctl start gabi-finance-fontes gabi-finance-api gabi-finance-mcp` e, para cada timer anotado no passo 1, `sudo systemctl start <timer>`; conferir `/api/saude`.
+6. **Religar:** `sudo systemctl start gabi-finance-api gabi-finance-mcp` e, para cada timer anotado no passo 1, `sudo systemctl start <timer>`; conferir `/api/saude`.
 7. **Registrar:** `cd /opt/gabi-finance && sudo -u gabifinance $PY -c "import sqlite3; c=sqlite3.connect('/var/lib/gabi-finance/gabi.db'); c.execute(\"insert into decisao(quando, quem, o_que, origem) values (datetime('now'), 'ricardo', 'Banco restaurado de <backup usado>', 'runbook#restaurar')\"); c.commit()"`.
 
 ## Backup fora da VPS {#backup-fora}
@@ -66,7 +66,6 @@ O painel (React + Vite, em `painel/`) responde uma pergunta por tela; a tabela d
 ## Rotina de dinheiro (donos, rodada, notas, avisos) {#rotina-dinheiro}
 - **Aplicar donos padrão** (depois de editar `seeds/donos-padrao.json`): `cd /opt/gabi-finance && sudo -u gabifinance $PY -m tools.semear_donos --banco $BANCO`. Idempotente e auditado; não sobrescreve decisão do Ricardo nem regra (o que conflita vai para `conflitos`). Categorias: `python -m tools.semear_categorias`. Corrigir a origem de "para quem" vindo de padrão: `python -m tools.marcar_padroes`.
 - **Rodar a rodada à mão:** `sudo systemctl start gabi-finance-extratos` (captura, conferência, classificação, compromissos e baixas propostas); ler com `journalctl -u gabi-finance-extratos -n 20 --no-pager -o cat`. Saldos: `gabi-finance-saldos`.
-- **Importar notas (NFS-e):** `sudo systemctl start gabi-finance-notas`; o timer repete sozinho todo dia às 06:40. As baixas casadas aparecem em Cobrar › Notas a receber para confirmar ou rejeitar.
 - **Ler avisos:** sino do painel; por linha de comando `cd /opt/gabi-finance && sudo -u gabifinance $PY -m gabi.avisos`. Tipos e o que fazer: [`operacao.md`](operacao.md#avisos-o-que-cada-um-significa).
 - **Restaurar backup:** ver [Restaurar](#restaurar).
 

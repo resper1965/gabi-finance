@@ -44,8 +44,6 @@ def banco(tmp_path):
         c.execute("insert into compromisso(id, origem, linha_id, nome, vencimento, vencimento_util, valor_centavos, valor_fonte, forma, estado, dados) "
                   "values (?, 'planilha', ?, ?, ?, ?, ?, 'padrao', 'boleto', ?, '{}')", (cid, cid.split(':')[0], nome, vu, vu, v, est))
     c.execute("insert into rodada(fonte, inicio, fim, status, conferida) values ('open-finance','2026-10-08T17:00:00+00:00','2026-10-08T17:00:30+00:00','ok',1)")
-    for f in ('notas-nibo',):  # fontes esperadas do envelope
-        c.execute("insert into rodada(fonte, inicio, fim, status) values (?,'2026-10-08T17:00:00+00:00','2026-10-08T17:00:30+00:00','ok')", (f,))
     c.close()
     return p
 
@@ -257,7 +255,7 @@ def test_regras_lista_e_liga_desliga(cli, banco):
 def test_fontes_e_rodadas(cli):
     f = get(cli, "/api/v1/fontes").json()["dados"]
     est = {x["nome"]: x["estado"] for x in f["fontes"]}
-    assert est == {"open-finance": "ok", "notas-nibo": "ok"}
+    assert est == {"open-finance": "ok"}
     r = get(cli, "/api/v1/rodadas").json()["dados"]["itens"]
     of = [x for x in r if x["fonte"] == "open-finance"][0]
     assert of["status"] == "ok" and of["conferida"] is True
@@ -315,7 +313,7 @@ def test_projecao_do_caixa_formata_valores_e_aponta_o_menor_saldo(cli):
     assert (hoje["dia"], hoje["saidas"], hoje["saldo"]) == ("2026-10-08", "1300.00", "11045.60")   # IPTU atrasado + condomínio saem hoje
     luz = next(x for x in d["dias"] if x["dia"] == "2026-10-12")
     assert luz["saidas"] == "230.50" and luz["saldo"] == "10815.10"
-    assert d["menor_saldo"] == {"dia": "2026-10-12", "saldo": "10815.10"} and "Nibo" in d["aviso"]
+    assert d["menor_saldo"] == {"dia": "2026-10-12", "saldo": "10815.10"} and "estimou" in d["aviso"] and "Nibo" not in d["aviso"]
 
 
 def test_projecao_valida_o_horizonte_e_so_o_boss_ve(cli):
@@ -392,3 +390,14 @@ def test_mudar_portadores_no_cadastro_refaz_quem_gastou(cli, banco):
     assert c.execute("select gastador_id from lancamento where id=?", (padaria,)).fetchone()[0] is None
     pend = {i["id"] for i in get(cli, "/api/v1/lancamentos?pendente=gastador&limite=50").json()["dados"]["itens"]}
     assert padaria in pend
+
+
+def test_resumo_a_receber_e_o_que_o_ricardo_estimou_e_ainda_nao_entrou(cli, banco):
+    """O KPI "A receber" era None fixo (esperava o Nibo). Agora é a soma do que o Ricardo estimou e não caiu; recebido, cancelado e outro mês ficam fora."""
+    assert get(cli, "/api/v1/caixa/resumo").json()["dados"]["kpis"]["a_receber"] == "0.00"
+    c = conectar(banco)
+    for pagador, valor, venc, estado in [("A", 100000, "2026-10-20", "aberto"), ("B", 25050, "2026-10-07", "aberto"), ("E", 777700, "2026-11-15", "aberto"),
+                                         ("C", 999900, "2026-10-12", "recebido"), ("D", 888800, "2026-10-12", "cancelado")]:
+        c.execute("insert into receber_manual(pagador, valor_centavos, vencimento, estado, quem, criado_em, atualizado_em) values (?,?,?,?,'ricardo','x','x')", (pagador, valor, venc, estado))
+    c.close()
+    assert get(cli, "/api/v1/caixa/resumo").json()["dados"]["kpis"]["a_receber"] == "1250.50"   # A + B (atrasada); E é do mês que vem

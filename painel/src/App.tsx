@@ -21,13 +21,12 @@ import { CadastrosDespesas } from "./telas/CadastrosDespesas";
 import { Avisos } from "./componentes/Avisos";
 import { Projecao } from "./telas/Caixa/Projecao";
 import { Agentes } from "./telas/Gabi/Agentes";
-import { NotasAReceber } from "./telas/Cobrar/NotasAReceber";
 import { AReceber } from "./telas/Cobrar/AReceber";
 
 export const TELAS: Record<string, () => ReactNode> = {
   contas: APagar, projecao: Projecao, fluxo: Semanas, visao: Resumo,
   lanc: Lancamentos, destino: ParaOndeVai, cartao: Cartoes, parcelas: Parcelas, assin: Assinaturas,
-  areceber: AReceber, notas: NotasAReceber,
+  areceber: AReceber,
   regras: Regras, cadastros: Cadastros, despesas: CadastrosDespesas,
   agentes: Agentes,
 };

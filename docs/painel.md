@@ -23,7 +23,7 @@ O painel tem dois grupos e seis áreas (`painel/src/navegacao.ts`, uma única fo
 |---|---|---|---|
 | Dinheiro | **Caixa** | A pagar, Previsão, Semanas, Resumo | Tenho caixa? O que vence? |
 | Dinheiro | **Gastos** | Lançamentos, Para onde vai, Cartões, Parcelas, Assinaturas | Para onde vai o dinheiro? |
-| Dinheiro | **Cobrar** | A receber, Notas a receber | Quem me deve? |
+| Dinheiro | **Cobrar** | A receber | Quem me deve? |
 | Dinheiro | **Regras** | Regras | O que a Gabi sugere classificar? |
 | Cadastros | **Cadastros** | Cadastros, Despesas | O que a Gabi sabe, e o que só você sabe? |
 | Cadastros | **Gabi** | Agentes | Quais agentes meus acessam a Gabi? |
@@ -37,7 +37,7 @@ Toda chamada é `GET/POST/PATCH/DELETE /api/v1/...` e devolve o envelope com `da
 | Tela (`painel/src/telas/`) | Rotas principais |
 |---|---|
 | `Caixa/APagar` | `contas-pagar`, `despesas/{id}/encerrar`, `despesas/{id}/mes/{mes}/dispensar` |
-| `Caixa/Projecao` | `caixa/projecao`, `cobrar/previsao` |
+| `Caixa/Projecao` | `caixa/projecao` |
 | `Caixa/Semanas` | `caixa/semanas`, `lancamentos` |
 | `Caixa/Resumo` | `caixa/resumo` |
 | `Caixa/DespesaForm` | `despesas`, `despesas/{id}`, `despesas/{id}/mes/{mes}` |
@@ -47,9 +47,8 @@ Toda chamada é `GET/POST/PATCH/DELETE /api/v1/...` e devolve o envelope com `da
 | `Gastos/Parcelas` | `parcelas` |
 | `Gastos/Assinaturas` | `assinaturas`, `assinaturas/{id}` |
 | `Cobrar/AReceber` | `cobrar/a-receber`, `cobrar/a-receber-manual/...` (cancelar, confirmar ou rejeitar proposta) |
-| `Cobrar/NotasAReceber` | `cobrar/notas`, `cobrar/recebimentos`, `.../{id}/confirmar`, `.../{id}/rejeitar` |
 | `Regras` | `regras`, `regras/{id}`, `sugestoes`, `sugestoes/{id}/aprovar`, `sugestoes/{id}/rejeitar` |
-| `Cadastros`, `CadastrosCobranca`, `CadastrosEquivalencias` | `cadastros/contas`, `cadastros/pessoas`, `cadastros/empresas`, `cadastros/categorias` (e `equivalencias`), `cadastros/nibo` |
+| `Cadastros`, `CadastrosCobranca`, `CadastrosEquivalencias` | `cadastros/contas`, `cadastros/pessoas`, `cadastros/empresas`, `cadastros/categorias` (e `equivalencias`) |
 | `CadastrosDespesas` | `despesas`, `despesas/{id}`, `despesas/{id}/encerrar` |
 | `Gabi/Agentes`, `ReceitasAgentes` | `agentes` (emitir, escopos, revogar tokens do MCP) e as receitas de conexão (`receitas.ts`) |
 

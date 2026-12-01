@@ -4,7 +4,7 @@ Um verbete por módulo Python de `gabi/` (e por pacote): o que faz, as tabelas q
 
 **Como ler as listas.** "Lê" e "Grava" saem de uma busca por nomes de tabela nas instruções SQL do **próprio módulo** (`select … from`, `join`, `insert into`, `update`, `delete from`); o que um módulo faz por meio de outro (por exemplo, a rota que chama `dinheiro.despesas`) aparece no verbete do outro. "Chamado por" lista os módulos de `gabi/` que o importam; módulo sem chamador é um ponto de entrada (CLI, unit do systemd, servidor ASGI) ou sobra do corte, e o verbete diz qual. As tabelas estão explicadas em [`dados.md`](dados.md).
 
-**Regras que valem em todo o código** (as que os docstrings citam): R1 a Gabi sugere, o Ricardo decide; R2 nenhum envio externo automático (e a ponte só deixa passar métodos de leitura); R3 a identidade só vale vinda do socket Unix; R4 toda chamada `/api/*` é registrada; R5 só o serviço de fontes tem rede e token do Nibo; R7 dinheiro em centavos inteiros (nunca `float` no banco; string decimal na API); R13 o MCP não envia, paga, apaga, aprova nem liga regra; R14 texto de terceiros é dado, nunca instrução.
+**Regras que valem em todo o código** (as que os docstrings citam): R1 a Gabi sugere, o Ricardo decide; R2 nenhum envio externo automático; R3 a identidade só vale vinda do socket Unix; R4 toda chamada `/api/*` é registrada; R5 segredos só no ambiente (a chave do mcp.ai fica em `/etc/gabi-finance/mcpai.env`, lida só pelas unidades de extratos e saldos); R7 dinheiro em centavos inteiros (nunca `float` no banco; string decimal na API); R13 o MCP não envia, paga, apaga, aprova nem liga regra; R14 texto de terceiros é dado, nunca instrução.
 
 ## Base
 
@@ -23,13 +23,13 @@ Conexão SQLite (WAL, FKs) e migrações numeradas. Consome: nada. Spec §12/§1
 - **Arquivo:** `gabi/db.py` (86 linhas)
 - **Lê:** —
 - **Grava:** `schema_versao`
-- **Chamado por:** `gabi.acesso`, `gabi.api`, `gabi.avisos`, `gabi.backup`, `gabi.cobrar.notas`, `gabi.cobrar.notas_importar`, `gabi.cobrar.receber_manual`, `gabi.cobrar.recebimentos`, `gabi.decisoes`, `gabi.dinheiro.captura`, `gabi.dinheiro.gastador`, `gabi.dinheiro.nao_gasto`, `gabi.dinheiro.rodar`, `gabi.exportacao`, `gabi.identidade`, `gabi.importar`, `gabi.mcp.ferramentas_agir`, `gabi.mcp.servidor`, `gabi.mcp.tokens`, `gabi.rotas.dinheiro`, `gabi.telegram`
-- **Testes:** `tests/cobrar/test_notas.py`, `tests/cobrar/test_notas_importar.py`, `tests/cobrar/test_previsao.py`, `tests/cobrar/test_receber_manual.py`, `tests/cobrar/test_recebimentos.py`, `tests/conftest.py` …
+- **Chamado por:** `gabi.acesso`, `gabi.api`, `gabi.avisos`, `gabi.backup`, `gabi.cobrar.receber_manual`, `gabi.decisoes`, `gabi.dinheiro.captura`, `gabi.dinheiro.gastador`, `gabi.dinheiro.nao_gasto`, `gabi.dinheiro.rodar`, `gabi.exportacao`, `gabi.identidade`, `gabi.importar`, `gabi.mcp.ferramentas_agir`, `gabi.mcp.servidor`, `gabi.mcp.tokens`, `gabi.rotas.dinheiro`, `gabi.telegram`
+- **Testes:** `tests/cobrar/test_receber_manual.py`, `tests/conftest.py` …
 
 ### `gabi.api`
 API do gabi-finance (Fase 0): identidade, saúde, segurança e revogação. Toda chamada /api/* é registrada (R4).
 
-- **Arquivo:** `gabi/api.py` (192 linhas)
+- **Arquivo:** `gabi/api.py` (190 linhas)
 - **Lê:** `acesso`, `rodada`, `schema_versao`
 - **Grava:** `chamada`, `decisao`, `token_agente`
 - **Chamado por:** ponto de entrada: `uvicorn --factory gabi.api:fabrica` (unit `gabi-finance-api`)
@@ -56,7 +56,7 @@ Cadastro de quem pode acessar (login Tailscale -> pessoa + nível). Uso: python 
 ### `gabi.envelope`
 Envelope de toda resposta de leitura: `dados_ate` vem da última rodada CONFERIDA, não da última tentativa (R4/Review 4).
 
-- **Arquivo:** `gabi/envelope.py` (141 linhas)
+- **Arquivo:** `gabi/envelope.py` (140 linhas)
 - **Lê:** `parametro`, `rodada`
 - **Grava:** —
 - **Chamado por:** `gabi.avisos`, `gabi.mcp.ferramentas_dia`, `gabi.mcp.servidor`, `gabi.rotas.agentes`, `gabi.rotas.avisos`, `gabi.rotas.cadastros`, `gabi.rotas.cobrar`, `gabi.rotas.contagens`, `gabi.rotas.decisoes`, `gabi.rotas.despesas`, `gabi.rotas.dinheiro`, `gabi.rotas.gastos`
@@ -68,7 +68,7 @@ Registro de rodadas: cada captura/importação/backup vira uma linha consultáve
 - **Arquivo:** `gabi/rodada.py` (34 linhas)
 - **Lê:** —
 - **Grava:** `rodada`
-- **Chamado por:** `gabi.backup`, `gabi.cobrar.notas_importar`, `gabi.dinheiro.captura`, `gabi.exportacao`, `gabi.importar`
+- **Chamado por:** `gabi.backup`, `gabi.dinheiro.captura`, `gabi.exportacao`, `gabi.importar`
 - **Testes:** `tests/test_api.py`, `tests/test_rodada.py`
 
 ### `gabi.bruto`
@@ -188,7 +188,7 @@ Agenda financeira em mensagem: o que vence, o que está atrasado e a previsão d
 - **Lê:** —
 - **Grava:** —
 - **Chamado por:** `gabi.dinheiro.fechamento`, `gabi.dinheiro.sugestoes_dono`, `gabi.mcp.ferramentas_dia`, `gabi.mcp.servidor`
-- **Testes:** `tests/dinheiro/test_agenda_financeira.py`, `tests/dinheiro/test_esperados.py`, `tests/evals/test_mensagens.py`
+- **Testes:** `tests/dinheiro/test_agenda_financeira.py`, `tests/evals/test_mensagens.py`
 
 ### `gabi.dinheiro.analise`
 Análises do caixa (recorrentes, previsão, gastos, vazamentos). Portado do gabi-fin/finlib.py SEM alterar a lógica.
@@ -202,7 +202,7 @@ Análises do caixa (recorrentes, previsão, gastos, vazamentos). Portado do gabi
 ### `gabi.dinheiro.assinaturas`
 Assinaturas a revisar vindas de CATEGORIA (além das que o detector de recorrentes acha). Consome: db (lancamento, categoria).
 
-- **Arquivo:** `gabi/dinheiro/assinaturas.py` (57 linhas)
+- **Arquivo:** `gabi/dinheiro/assinaturas.py` (83 linhas)
 - **Lê:** `categoria`, `lancamento`
 - **Grava:** —
 - **Chamado por:** `gabi.rotas.gastos`
@@ -325,15 +325,6 @@ Regras por emissor (quem paga cada conta): chaves normalizadas. Portado do gabi-
 - **Chamado por:** `gabi.dinheiro.compromissos`
 - **Testes:** `tests/dinheiro/test_golden_emissores_extrator.py`
 
-### `gabi.dinheiro.esperados`
-Entradas esperadas: aprende o normal de cada pagador pelos últimos 5 meses (média, valor típico, dia costumeiro) e diz o que já deveria ter caído e não caiu. Só lê; não grava nem envia (R1/R2). Nada de pagador chumbado: tudo vem do extrato. Consome: lancamento, conta.
-
-- **Arquivo:** `gabi/dinheiro/esperados.py` (86 linhas)
-- **Lê:** `conta`, `lancamento`
-- **Grava:** —
-- **Chamado por:** `gabi.cobrar.a_receber`, `gabi.dinheiro.agenda_financeira`
-- **Testes:** `tests/dinheiro/test_esperados.py`
-
 ### `gabi.dinheiro.favorecidos`
 Sugestões de regra por favorecido de PIX enviado. Consome: db (lancamento, regra, sugestao), regras.criar_sugestao.
 
@@ -391,7 +382,7 @@ O que não é gasto: ajusta a natureza do lançamento depois do caixa.natureza (
 ### `gabi.dinheiro.olhar_a_frente`
 Olhar à frente (ADR-037), parte financeira: o que vai virar problema nos próximos dias, só de tabelas locais (sem rede, sem modelo, sem gravar). Caixa projetado que fica negativo e a receber atrasado há 10 dias ou mais. Veio de gabi/antecipar.py; documentos e atividades saíram no corte do gabi-finance. Consome: dinheiro.projecao, cobrar.a_receber. O resumo da manhã só ganha o bloco quando há alerta.
 
-- **Arquivo:** `gabi/dinheiro/olhar_a_frente.py` (62 linhas)
+- **Arquivo:** `gabi/dinheiro/olhar_a_frente.py` (59 linhas)
 - **Lê:** —
 - **Grava:** —
 - **Chamado por:** `gabi.mcp.ferramentas_dia`
@@ -425,9 +416,9 @@ Feriados nacionais e dia útil, portados do gabi-fin/previstas.py SEM alterar a 
 - **Testes:** `tests/dinheiro/test_golden_previstas.py`
 
 ### `gabi.dinheiro.projecao`
-Saldo projetado do caixa, dia a dia: saldo de hoje (contas BANK liberadas) + entradas previstas − saídas previstas. Consome: contas_pagar (caixa_unico, faturas_abertas), cobrar.previsao, db (compromisso, fatura).
+Saldo projetado do caixa, dia a dia: saldo de hoje (contas BANK liberadas) + entradas previstas − saídas previstas. Consome: contas_pagar (caixa_unico, faturas_abertas), db (compromisso, fatura, receber_manual).
 
-- **Arquivo:** `gabi/dinheiro/projecao.py` (60 linhas)
+- **Arquivo:** `gabi/dinheiro/projecao.py` (57 linhas)
 - **Lê:** `compromisso`, `fatura`
 - **Grava:** —
 - **Chamado por:** `gabi.dinheiro.agenda_financeira`, `gabi.dinheiro.olhar_a_frente`, `gabi.rotas.dinheiro`
@@ -454,7 +445,7 @@ Ponte entre o banco e gerar/conciliar. TODO o SQL da conciliação vive aqui.
 ### `gabi.dinheiro.rodar`
 Rodadas do dinheiro: extratos (captura -> conferência -> classificação -> compromissos) e saldos (de hora em hora).
 
-- **Arquivo:** `gabi/dinheiro/rodar.py` (124 linhas)
+- **Arquivo:** `gabi/dinheiro/rodar.py` (122 linhas)
 - **Lê:** `conta`
 - **Grava:** —
 - **Chamado por:** units `gabi-finance-extratos` e `gabi-finance-saldos` (`python -m gabi.dinheiro.rodar`)
@@ -499,7 +490,7 @@ Dinheiro em centavos inteiros (R7): nunca float no banco; na API, string decimal
 ## A receber (`gabi/cobrar`)
 
 ### `gabi.cobrar`
-Pacote do que a Gabi tem a receber: notas fiscais (Nibo), previsão de entradas, recebimentos e valores a receber ditados pelo Ricardo.
+Pacote do que a Gabi tem a receber: o que o Ricardo estimou (valor, data e pagador) e o casamento com o crédito que entra no extrato. As notas fiscais do Nibo saíram em 01/12/2026.
 
 - **Arquivo:** `gabi/cobrar/__init__.py` (0 linhas)
 - **Lê:** —
@@ -508,10 +499,10 @@ Pacote do que a Gabi tem a receber: notas fiscais (Nibo), previsão de entradas,
 - **Testes:** os testes dos módulos do pacote
 
 ### `gabi.cobrar.a_receber`
-A receber no mês e se já entrou: uma só consulta, SEM rede, SÓ leitura (R1/R2). Consome: dinheiro.esperados, db (nota_fiscal, recebimento_nota, receber_manual).
+A receber no mês e se já entrou: uma só consulta, SEM rede, SÓ leitura (R1/R2). Consome: db (receber_manual). Uma fonte só: `manuais` (a estimativa do Ricardo).
 
-- **Arquivo:** `gabi/cobrar/a_receber.py` (91 linhas)
-- **Lê:** `conta`, `lancamento`, `nota_fiscal`, `receber_manual`, `receber_manual_proposta`, `recebimento_nota`
+- **Arquivo:** `gabi/cobrar/a_receber.py` (57 linhas)
+- **Lê:** `conta`, `lancamento`, `receber_manual`, `receber_manual_proposta`
 - **Grava:** —
 - **Chamado por:** `gabi.dinheiro.olhar_a_frente`, `gabi.mcp.ferramentas_ver`, `gabi.rotas.cobrar`
 - **Testes:** `tests/cobrar/test_receber_manual.py`
@@ -523,52 +514,16 @@ Leitura dos cadastros de empresa que a cobrança usa (relação: contratante, pj
 - **Lê:** `empresa`
 - **Grava:** —
 - **Chamado por:** nenhum módulo de `gabi/` o importa hoje (só o teste o usa)
-- **Testes:** `tests/cobrar/test_nibo.py`
-
-### `gabi.cobrar.notas`
-Histórico das NFS-e emitidas (fonte: Nibo, só leitura). Grava metadados em `nota_fiscal` e guarda PDF/XML em pasta própria.
-
-- **Arquivo:** `gabi/cobrar/notas.py` (107 linhas)
-- **Lê:** —
-- **Grava:** `nota_fiscal`
-- **Chamado por:** `gabi.cobrar.notas_importar`
-- **Testes:** `tests/cobrar/test_notas.py`
-
-### `gabi.cobrar.notas_importar`
-Importa as NFS-e do Nibo para `nota_fiscal` e guarda PDF/XML em /var/lib/gabi-finance/notas. Uso: python -m gabi.cobrar.notas_importar [--desde AAAA-MM-DD]. O Nibo é lido pela ponte (GABI_FONTES_SOCKET): este processo não tem o token (R5). Consome: cobrar.notas, rodada, fontes.ambiente.
-
-- **Arquivo:** `gabi/cobrar/notas_importar.py` (46 linhas)
-- **Lê:** —
-- **Grava:** —
-- **Chamado por:** unit `gabi-finance-notas` (`python -m gabi.cobrar.notas_importar`)
-- **Testes:** `tests/cobrar/test_notas_importar.py`
-
-### `gabi.cobrar.previsao`
-Previsão de caixa (entradas) a partir das NFS-e importadas do Nibo. Consome: db (nota_fiscal).
-
-- **Arquivo:** `gabi/cobrar/previsao.py` (83 linhas)
-- **Lê:** `nota_fiscal`, `recebimento_nota`
-- **Grava:** —
-- **Chamado por:** `gabi.dinheiro.projecao`, `gabi.rotas.cobrar`
-- **Testes:** `tests/cobrar/test_previsao.py`, `tests/cobrar/test_recebimentos.py`
+- **Testes:** —
 
 ### `gabi.cobrar.receber_manual`
-A receber manual: valor que o Ricardo diz no chat (ou no painel) que vai receber, fora das notas. Consome: dinheiro.valor, db, cobrar.util, cobrar.recebimentos (_norm).
+A receber manual: a estimativa que o Ricardo diz no chat (ou no painel): valor, data e pagador. O extrato só confirma se entrou crédito; transferência entre contas dele (`natureza` neutro) não é entrada. Consome: dinheiro.valor, db, cobrar.util.
 
-- **Arquivo:** `gabi/cobrar/receber_manual.py` (157 linhas)
+- **Arquivo:** `gabi/cobrar/receber_manual.py` (160 linhas)
 - **Lê:** `conta`, `lancamento`
-- **Grava:** `decisao`, `receber_manual`, `receber_manual_proposta`, `recebimento_nota`
+- **Grava:** `decisao`, `receber_manual`, `receber_manual_proposta`
 - **Chamado por:** `gabi.dinheiro.rodar`, `gabi.mcp.ferramentas_agir`, `gabi.mcp.ferramentas_despesas`, `gabi.rotas.cobrar`
-- **Testes:** `tests/cobrar/test_receber_manual.py`, `tests/cobrar/test_recebimentos.py`, `tests/mcp/test_ver.py`, `tests/rotas/test_cobrar_api.py`
-
-### `gabi.cobrar.recebimentos`
-Casamento de recebimentos: crédito em conta BANK liberada no caixa único com o valor LÍQUIDO de uma NFS-e autorizada. Consome: db (nota_fiscal, lancamento, conta, recebimento_nota).
-
-- **Arquivo:** `gabi/cobrar/recebimentos.py` (77 linhas)
-- **Lê:** `conta`, `lancamento`, `nota_fiscal`, `receber_manual`
-- **Grava:** `decisao`, `receber_manual_proposta`, `recebimento_nota`
-- **Chamado por:** `gabi.cobrar.receber_manual`, `gabi.dinheiro.rodar`, `gabi.rotas.cobrar`
-- **Testes:** `tests/cobrar/test_receber_manual.py`, `tests/cobrar/test_recebimentos.py`, `tests/cobrar/test_util.py`, `tests/rotas/test_cobrar_api.py`
+- **Testes:** `tests/cobrar/test_receber_manual.py`, `tests/mcp/test_ver.py`, `tests/rotas/test_cobrar_api.py`
 
 ### `gabi.cobrar.util`
 Formatação e relógio compartilhados pelos módulos de gabi/cobrar.
@@ -576,13 +531,13 @@ Formatação e relógio compartilhados pelos módulos de gabi/cobrar.
 - **Arquivo:** `gabi/cobrar/util.py` (10 linhas)
 - **Lê:** —
 - **Grava:** —
-- **Chamado por:** `gabi.cobrar.receber_manual`, `gabi.cobrar.recebimentos`
+- **Chamado por:** `gabi.cobrar.receber_manual`
 - **Testes:** `tests/cobrar/test_util.py`
 
-## Fontes e ponte (`gabi/fontes`)
+## Fontes (`gabi/fontes`)
 
 ### `gabi.fontes`
-Pacote dos clientes das fontes externas (mcp.ai e Nibo) e da ponte que isola o token do Nibo.
+Pacote dos clientes das fontes externas: hoje só o mcp.ai (Open Finance). A ponte e o cliente do Nibo saíram em 01/12/2026.
 
 - **Arquivo:** `gabi/fontes/__init__.py` (0 linhas)
 - **Lê:** —
@@ -596,17 +551,8 @@ HTTP mínimo compartilhado pelos clientes novos: (metodo, url, corpo, cabecalhos
 - **Arquivo:** `gabi/fontes/_http.py` (56 linhas)
 - **Lê:** —
 - **Grava:** —
-- **Chamado por:** `gabi.fontes.mcpai`, `gabi.fontes.nibo`, `gabi.fontes.nibo_escrita`
+- **Chamado por:** `gabi.fontes.mcpai`
 - **Testes:** `tests/conftest.py`, `tests/fontes/test_http.py`
-
-### `gabi.fontes.ambiente`
-Fábricas das fontes externas a partir do ambiente (R5: só variáveis de ambiente; nenhuma credencial no código ou no banco). `None` = fonte não configurada (a API responde 503 `fonte_indisponivel`). Consome: fontes.nibo_escrita, fontes.ponte.
-
-- **Arquivo:** `gabi/fontes/ambiente.py` (17 linhas)
-- **Lê:** —
-- **Grava:** —
-- **Chamado por:** `gabi.api`, `gabi.cobrar.notas_importar`, `gabi.fontes.servico`
-- **Testes:** `tests/fontes/test_ponte.py`
 
 ### `gabi.fontes.mcpai`
 Cliente REST da mcp.ai (Open Finance, Pluggy): só leitura. Docs: docs/fontes/mcpai.md.
@@ -616,42 +562,6 @@ Cliente REST da mcp.ai (Open Finance, Pluggy): só leitura. Docs: docs/fontes/mc
 - **Grava:** —
 - **Chamado por:** `gabi.dinheiro.rodar`
 - **Testes:** `tests/fontes/test_mcpai.py`
-
-### `gabi.fontes.nibo`
-Cliente REST do Nibo (API Empresa), SOMENTE LEITURA. Docs: docs/fontes/nibo.md.
-
-- **Arquivo:** `gabi/fontes/nibo.py` (129 linhas)
-- **Lê:** —
-- **Grava:** —
-- **Chamado por:** `gabi.cobrar.notas_importar`, `gabi.fontes.nibo_escrita`, `gabi.fontes.ponte`
-- **Testes:** `tests/cobrar/test_nibo.py`, `tests/cobrar/test_notas_importar.py`, `tests/fontes/test_ponte.py`
-
-### `gabi.fontes.nibo_escrita`
-Subclasse do cliente do Nibo que a fábrica `fontes.ambiente` instancia como a fonte `nibo`. A ponte só deixa passar métodos de leitura (R2); a classe fica porque trocar por `Nibo` mudaria comportamento financeiro (decisão da Task 1 do corte).
-
-- **Arquivo:** `gabi/fontes/nibo_escrita.py` (67 linhas)
-- **Lê:** —
-- **Grava:** —
-- **Chamado por:** `gabi.fontes.ambiente`
-- **Testes:** `tests/cobrar/test_nibo.py`, `tests/cobrar/test_nibo_escrita.py`
-
-### `gabi.fontes.ponte`
-Ponte Unix entre a API/MCP (sem rede) e o serviço de fontes (com rede, dono do token do Nibo). Uma requisição por conexão: JSON de uma linha {"fonte", "metodo", "args", "kwargs"} -> {"ok": valor} | {"erro": {"tipo", "msg"}}. `bytes` viaja como {"__b64__": ...}. Só métodos da lista branca; `preparar_usuario` (token admin) nunca atravessa a ponte. R5: nenhum token ou cabeçalho trafega aqui; o servidor devolve só o tipo e a mensagem do erro. Consome: fontes.nibo.
-
-- **Arquivo:** `gabi/fontes/ponte.py` (137 linhas)
-- **Lê:** —
-- **Grava:** —
-- **Chamado por:** `gabi.fontes.ambiente`, `gabi.fontes.servico`
-- **Testes:** `tests/cobrar/test_nibo.py`, `tests/fontes/test_ponte.py`
-
-### `gabi.fontes.servico`
-Serviço de fontes: único processo com rede e token do Nibo (arquivo de ambiente, R5). A API e o MCP (sem rede) falam com ele pelo socket Unix da ponte. Uso: python -m gabi.fontes.servico --socket CAMINHO.
-
-- **Arquivo:** `gabi/fontes/servico.py` (22 linhas)
-- **Lê:** —
-- **Grava:** —
-- **Chamado por:** unit `gabi-finance-fontes` (`python -m gabi.fontes.servico`)
-- **Testes:** `tests/test_deploy.py`
 
 ## Servidor MCP (`gabi/mcp`)
 
@@ -667,7 +577,7 @@ Pacote do servidor MCP (as ferramentas que o Hermes e outros agentes chamam).
 ### `gabi.mcp.ferramentas_agir`
 Ferramentas MCP de escrita direta que o Ricardo pede no chat (Onda 3), só as financeiras: a receber manual, marcar gasto, assinaturas, quem gastou e reembolso. Só a pedido explícito dele; nunca a partir de texto de terceiros (R14). A `decisao` leva só contagem ou id. Consome: cobrar.receber_manual, dinheiro.{gastador,nao_gasto}.
 
-- **Arquivo:** `gabi/mcp/ferramentas_agir.py` (206 linhas)
+- **Arquivo:** `gabi/mcp/ferramentas_agir.py` (223 linhas)
 - **Lê:** `empresa`, `pessoa`
 - **Grava:** `assinatura`, `decisao`, `lancamento`
 - **Chamado por:** `gabi.mcp.servidor`
@@ -721,7 +631,7 @@ Ferramentas MCP de leitura da Onda 2, só as financeiras: a receber, avisos, reg
 ### `gabi.mcp.servidor`
 Servidor MCP do gabi-finance (Streamable HTTP, sem estado): ferramentas financeiras, por token com escopo.
 
-- **Arquivo:** `gabi/mcp/servidor.py` (264 linhas)
+- **Arquivo:** `gabi/mcp/servidor.py` (266 linhas)
 - **Lê:** —
 - **Grava:** `chamada_mcp`
 - **Chamado por:** `gabi.agentes`
@@ -768,17 +678,17 @@ Avisos para o Ricardo (/api/v1/avisos): o que o produtor (gabi/avisos.py) gravou
 ### `gabi.rotas.cadastros`
 Cadastros (/api/v1/cadastros/{tipo}): empresas, contas, pessoas, compromissos e categorias (+ equivalência de categorias).
 
-- **Arquivo:** `gabi/rotas/cadastros.py` (564 linhas)
+- **Arquivo:** `gabi/rotas/cadastros.py` (532 linhas)
 - **Lê:** `lancamento`, `pessoa`
 - **Grava:** `categoria`, `compromisso_linha`, `conta`, `decisao`, `equivalencia_categoria`, `parametro`
 - **Chamado por:** `gabi.api`, `gabi.decisoes`
 - **Testes:** `tests/rotas/test_cadastros_api.py`
 
 ### `gabi.rotas.cobrar`
-Rotas de Cobrar: o que vou receber (previsão, notas, a receber, recebimentos). Só o Ricardo (boss). Nada é enviado (R2). Reembolso PJ, lote do Nibo, comprovantes, rascunho de cobrança e pedidos saíram (ADR-023). Consome: cobrar.*.
+Rotas de Cobrar: o que vou receber (a receber: o que o Ricardo estimou, confirmado pelo Open Finance). Só o Ricardo (boss). Nada é enviado (R2). Reembolso PJ, comprovantes, rascunho de cobrança e pedidos saíram (ADR-023); notas fiscais e o Nibo saíram em 01/12/2026. Consome: cobrar.*.
 
-- **Arquivo:** `gabi/rotas/cobrar.py` (156 linhas)
-- **Lê:** `lancamento`, `nota_fiscal`, `recebimento_nota`
+- **Arquivo:** `gabi/rotas/cobrar.py` (71 linhas)
+- **Lê:** `lancamento`
 - **Grava:** —
 - **Chamado por:** `gabi.api`
 - **Testes:** `tests/rotas/test_cobrar_api.py`
@@ -813,7 +723,7 @@ Despesas (/api/v1/despesas): criar fixa ou avulsa, mudar daqui em diante, mexer 
 ### `gabi.rotas.dinheiro`
 Rotas /api/v1 da Fase 1 (Dinheiro): caixa, contas a pagar, lançamentos, sugestões, regras, fontes. Só boss (Fase 4 abre por matriz).
 
-- **Arquivo:** `gabi/rotas/dinheiro.py` (435 linhas)
+- **Arquivo:** `gabi/rotas/dinheiro.py` (436 linhas)
 - **Lê:** `compromisso`, `conferencia`, `conta`, `pessoa`, `regra`, `rodada`, `saldo`, `sugestao`
 - **Grava:** `lancamento`
 - **Chamado por:** `gabi.api`, `gabi.mcp.ferramentas_ver`, `gabi.mcp.servidor`, `gabi.rotas.agentes`, `gabi.rotas.avisos`, `gabi.rotas.cadastros`, `gabi.rotas.cobrar`, `gabi.rotas.contagens`, `gabi.rotas.decisoes`, `gabi.rotas.despesas`, `gabi.rotas.gastos`
@@ -822,7 +732,7 @@ Rotas /api/v1 da Fase 1 (Dinheiro): caixa, contas a pagar, lançamentos, sugest�
 ### `gabi.rotas.gastos`
 Rotas /api/v1 de análise de gastos: semanas, destino (para onde vai), cartões, parcelas, assinaturas e custo do modelo.
 
-- **Arquivo:** `gabi/rotas/gastos.py` (338 linhas)
+- **Arquivo:** `gabi/rotas/gastos.py` (355 linhas)
 - **Lê:** `categoria`, `conta`, `fatura`, `lancamento`, `parametro`, `saldo`
 - **Grava:** `assinatura`
 - **Chamado por:** `gabi.api`, `gabi.rotas.contagens`, `gabi.rotas.dinheiro`

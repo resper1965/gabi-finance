@@ -10,7 +10,7 @@ from pathlib import Path
 from gabi.db import conectar, transacao
 from gabi.rotas.cadastros import TIPOS, _auditar
 
-COLUNAS = ("categoria", "grupo", "equivale_nibo", "origens_banco")
+COLUNAS = ("categoria", "grupo", "origens_banco")
 
 
 @dataclass
@@ -18,7 +18,6 @@ class Resumo:
     categorias_criadas: int = 0
     equivalencias_criadas: int = 0
     conflitos: list[str] = field(default_factory=list)            # origem do banco que já aponta para outra categoria (mantida)
-    nibo_nao_encontrados: list[str] = field(default_factory=list)  # "categoria -> nome do Nibo" sem correspondente
 
 
 def _ler(arquivo: Path) -> list[dict]:
@@ -37,18 +36,12 @@ def aplicar(con, arquivo: Path, quem: str) -> Resumo:
     linhas = _ler(Path(arquivo))  # valida tudo antes de gravar qualquer coisa
     r, C = Resumo(), TIPOS["categorias"]
     ids = {x["nome"]: x["id"] for x in con.execute("select id, nome from categoria where excluido_em is null")}
-    nibo = {x["nome"]: x["nibo_category_id"] for x in con.execute("select nome, nibo_category_id from categoria where nibo_category_id is not null and excluido_em is null")}
     for l in linhas:
         if l["grupo"] not in ids:
             ids[l["grupo"]] = C.criar(con, {"nome": l["grupo"]}, quem, "categorias")["id"]
             r.categorias_criadas += 1
         if l["categoria"] not in ids:
             corpo = {"nome": l["categoria"], "pai_id": ids[l["grupo"]]}
-            if l["equivale_nibo"]:
-                if l["equivale_nibo"] in nibo:
-                    corpo["nibo_category_id"] = nibo[l["equivale_nibo"]]
-                else:
-                    r.nibo_nao_encontrados.append(f"{l['categoria']} -> {l['equivale_nibo']}")
             ids[l["categoria"]] = C.criar(con, corpo, quem, "categorias")["id"]
             r.categorias_criadas += 1
         for origem in filter(None, (o.strip() for o in l["origens_banco"].split("|"))):
@@ -69,5 +62,5 @@ if __name__ == "__main__":
     ap.add_argument("--banco", default="/var/lib/gabi-finance/gabi.db")
     a = ap.parse_args()
     resumo = aplicar(conectar(a.banco), Path(a.arquivo), "claude (a pedido do Ricardo: categorias pessoais)")
-    print(f"categorias criadas={resumo.categorias_criadas} equivalencias criadas={resumo.equivalencias_criadas} conflitos={resumo.conflitos} nibo_nao_encontrados={resumo.nibo_nao_encontrados}")
+    print(f"categorias criadas={resumo.categorias_criadas} equivalencias criadas={resumo.equivalencias_criadas} conflitos={resumo.conflitos}")
     sys.exit(0)

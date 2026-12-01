@@ -7,7 +7,7 @@ from gabi.mcp.servidor import ESCOPOS_FERRAMENTAS, criar_mcp, ferramentas_do_her
 
 MIGRACOES = Path(__file__).parent.parent / "migrations"
 
-# base de hoje (saúde, identidade, painel) + dinheiro, gastos, cadastros (financeiro), despesas, cobrar, decisões, avisos, agentes e contagens
+# base de hoje (saúde, identidade, painel) + dinheiro, gastos, cadastros (financeiro), despesas, cobrar (a receber), decisões, avisos, agentes e contagens
 ROTAS = [
     "DELETE /api/v1/cadastros/categorias/equivalencias/{origem}",
     "DELETE /api/v1/cadastros/{tipo}/{id_}",
@@ -24,7 +24,6 @@ ROTAS = [
     "GET /api/v1/avisos",
     "GET /api/v1/cadastros/categorias/equivalencias",
     "GET /api/v1/cadastros/categorias/equivalencias/pendentes",
-    "GET /api/v1/cadastros/nibo",
     "GET /api/v1/cadastros/{tipo}",
     "GET /api/v1/cadastros/{tipo}/{id_}",
     "GET /api/v1/caixa/projecao",
@@ -32,9 +31,6 @@ ROTAS = [
     "GET /api/v1/caixa/semanas",
     "GET /api/v1/cartoes",
     "GET /api/v1/cobrar/a-receber",
-    "GET /api/v1/cobrar/notas",
-    "GET /api/v1/cobrar/previsao",
-    "GET /api/v1/cobrar/recebimentos",
     "GET /api/v1/contagens",
     "GET /api/v1/contas-pagar",
     "GET /api/v1/custo",
@@ -64,8 +60,6 @@ ROTAS = [
     "POST /api/v1/cobrar/a-receber-manual/propostas/{pid}/confirmar",
     "POST /api/v1/cobrar/a-receber-manual/propostas/{pid}/rejeitar",
     "POST /api/v1/cobrar/a-receber-manual/{rid}/cancelar",
-    "POST /api/v1/cobrar/recebimentos/{rid}/confirmar",
-    "POST /api/v1/cobrar/recebimentos/{rid}/rejeitar",
     "POST /api/v1/contas-pagar/{id_compromisso}/paga",
     "POST /api/v1/decisoes/perguntas",
     "POST /api/v1/despesas",
@@ -76,7 +70,6 @@ ROTAS = [
     "POST /api/v1/sugestoes/{sid}/aprovar",
     "POST /api/v1/sugestoes/{sid}/rejeitar",
     "PUT /api/v1/cadastros/categorias/equivalencias",
-    "PUT /api/v1/cadastros/nibo",
 ]
 
 # as financeiras de hoje, com os mesmos nomes (F8); o resto (agenda, e-mail, Teams, contatos, família, documentos, projetos, atividades, promessas, preparar_reuniao, revisao_semana) saiu; `olhar_a_frente` volta só com o caixa e o a receber atrasado
@@ -110,7 +103,8 @@ def test_cadastros_so_financeiro_sem_a_consulta_de_documento_da_familia(tmp_path
     app = criar_app(_banco(tmp_path), permite_tcp_local=True)
     paths = set(app.openapi()["paths"])
     assert "/api/v1/cadastros/pessoas/{pid}/cpf" not in paths
-    assert {"/api/v1/cadastros/nibo", "/api/v1/cadastros/categorias/equivalencias", "/api/v1/cadastros/{tipo}"} <= paths
+    assert {"/api/v1/cadastros/categorias/equivalencias", "/api/v1/cadastros/{tipo}"} <= paths
+    assert "/api/v1/cadastros/nibo" not in paths  # o Nibo foi descartado (01/12/2026)
 
 
 def test_ferramentas_do_hermes_sao_so_as_financeiras():

@@ -21,9 +21,9 @@ def con(banco):
 
 
 # ---------------- as leituras financeiras ----------------
-def _nota(con, venc="2026-10-20", valor=123456):
-    con.execute("insert into nota_fiscal(id, numero, emissao, status, valor_bruto_centavos, tomador_nome, vencimento, valor_liquido_centavos, importado_em, atualizado_em) "
-                "values ('n1','1','2026-10-01','autorizada',?, 'FGV', ?, ?, '2026-10-01','2026-10-01')", (valor, venc, valor))
+def _a_receber(con, venc="2026-10-20", valor=123456):
+    """A estimativa do Ricardo (valor, data e pagador): a única fonte do a receber além dos recorrentes do extrato."""
+    con.execute("insert into receber_manual(pagador, valor_centavos, vencimento, estado, quem, criado_em, atualizado_em) values ('FGV', ?, ?, 'aberto', 'ricardo', '2026-10-01', '2026-10-01')", (valor, venc))
 
 
 @pytest.mark.parametrize("mes", ["2026-13", "out", "2026-00", "2026-1"])
@@ -41,9 +41,10 @@ def _sem_centavos(v):
 
 
 def test_a_receber_em_reais(con):
-    _nota(con)
+    _a_receber(con)
     r = a_receber(con, AGORA)
-    assert r["mes"] == "2026-10" and r["notas"][0]["esperado"] == "1234.56" and r["totais"]["notas"]["esperado"] == "1234.56"
+    assert r["mes"] == "2026-10" and r["manuais"][0]["esperado"] == "1234.56" and r["totais"]["manuais"]["esperado"] == "1234.56"
+    assert "notas" not in r and "notas" not in r["totais"]
     assert _sem_centavos(r)
 
 
@@ -104,12 +105,12 @@ def test_empresas_listar(con):
 
 def test_ver_pelo_servidor_e_fontes(banco):
     c = conectar(banco)
-    _nota(c)
+    _a_receber(c)
     tok = emitir(c, "x", ["trabalho", "fin"])
     c.close()
     with TestClient(criar_mcp(banco, hosts=[HOST], relogio=lambda: AGORA), base_url=f"http://{HOST}") as cli:
         assert chamar(cli, tok, "avisos_abertos")["desatualizado"] is False
-        assert chamar(cli, tok, "financeiro_a_receber", mes="2026-10")["dados"]["notas"][0]["esperado"] == "1234.56"
+        assert chamar(cli, tok, "financeiro_a_receber", mes="2026-10")["dados"]["manuais"][0]["esperado"] == "1234.56"
         assert chamar(cli, tok, "financeiro_a_receber", mes="2026-13")["erro"] == "requisicao_invalida"
     assert FONTES_DA_FERRAMENTA["financeiro_a_receber"] is None
     assert FONTES_DA_FERRAMENTA["financeiro_registrar_a_receber"] == () and FONTES_DA_FERRAMENTA["financeiro_cancelar_a_receber"] == ()

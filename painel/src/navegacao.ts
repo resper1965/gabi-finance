@@ -6,7 +6,7 @@ export const GRUPOS: Grupo[] = [
   { titulo: "Dinheiro", areas: [
     { id: "caixa", rotulo: "Caixa", pergunta: "Tenho caixa? O que vence?", abas: [["contas", "A pagar", "O que vence, e quando?"], ["projecao", "Previsão", "Quanto terei em caixa nos próximos dias?"], ["fluxo", "Semanas", "Como o caixa anda, semana a semana?"], ["visao", "Resumo", "Tenho caixa?"]] },
     { id: "gastos", rotulo: "Gastos", pergunta: "Para onde vai o dinheiro?", abas: [["lanc", "Lançamentos", "De quem é cada gasto?"], ["destino", "Para onde vai", "Para onde vai o dinheiro?"], ["cartao", "Cartões", "Quanto já foi no cartão?"], ["parcelas", "Parcelas", "Quanto já está comprometido?"], ["assin", "Assinaturas", "O que é assinatura esquecida?"]] },
-    { id: "cobrar", rotulo: "Cobrar", pergunta: "Quem me deve?", abas: [["areceber", "A receber", "O que vou receber este mês, e o que já entrou?"], ["notas", "Notas a receber", "O que os contratantes me devem pelas notas?"]] },
+    { id: "cobrar", rotulo: "Cobrar", pergunta: "Quem me deve?", abas: [["areceber", "A receber", "O que vou receber este mês, e o que já entrou?"]] },
     { id: "regras", rotulo: "Regras", pergunta: "O que a Gabi sugere classificar?", abas: [["regras", "Regras", "O que a Gabi sugere classificar?"]] },
   ] },
   { titulo: "Cadastros", areas: [

@@ -30,9 +30,12 @@ def con(tmp_path_factory):
                                             ("seguro", "2026-10-28", "aberto", 450000, "valores_do_mes"), ("iptu", "2026-11-05", "aberto", 900000, "valores_do_mes")]:
         c.execute("insert into compromisso(id, origem, nome, vencimento, vencimento_util, valor_centavos, valor_fonte, estado, forma) values (?,?,?,?,?,?,?,?,?)",
                   (id_, "linha", id_.title(), venc, venc, valor, fonte, estado, "debito_automatico" if id_ == "vivo" else ""))
-    for i, m in enumerate(["2026-05", "2026-06", "2026-07", "2026-08", "2026-09"]):  # cliente que paga todo dia 7 e não pagou em outubro
+    for i, m in enumerate(["2026-05", "2026-06", "2026-07", "2026-08", "2026-09"]):  # histórico de um cliente que pagava todo dia 7 (alimenta só a análise de recorrentes)
         c.execute("insert into lancamento(conta_id, externo_id, data, valor_centavos, descricao_original, natureza, status) "
                   "values (1,?,?,1020800,'Pix recebido de CLIENTE EXEMPLO LTDA','caixa','posted')", (f"e{i}", f"{m}-07"))
+    # a estimativa do Ricardo para outubro (valor, data e pagador): venceu dia 7 e não caiu; é isto que a agenda chama de "a receber atrasado"
+    c.execute("insert into receber_manual(pagador, valor_centavos, vencimento, estado, quem, criado_em, atualizado_em) "
+              "values ('Cliente Exemplo Ltda', 1020800, '2026-10-07', 'aberto', 'ricardo', '2026-10-01T00:00:00Z', '2026-10-01T00:00:00Z')")
     return c
 
 

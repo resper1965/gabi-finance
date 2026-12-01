@@ -52,7 +52,7 @@ def test_backup_diario_as_0330_com_teste_de_restauracao():
 
 
 def test_servicos_longos_avisam_falha():
-    for nome in ("api", "mcp", "fontes"):
+    for nome in ("api", "mcp"):
         texto = (DEPLOY / f"gabi-finance-{nome}.service").read_text()
         assert "OnFailure=gabi-finance-falha@%n.service" in texto, nome
         assert "StartLimitBurst=" in texto, nome
@@ -251,36 +251,23 @@ def test_nenhuma_unidade_traz_segredo():
         assert not re.search(r"sk_live|sk-[a-z0-9]{10}|Bearer |gb_[A-Za-z0-9_-]{20}", p.read_text()), p.name
 
 
-# ---------------- Fase 2: serviço de fontes (ponte para o Nibo) ----------------
-FONTES = _ler("gabi-finance-fontes.service")
-
-
-def test_so_o_servico_de_fontes_tem_rede_e_le_o_token_do_nibo():
-    assert "EnvironmentFile=-/etc/gabi-finance/nibo.env" in FONTES
-    assert "mcpai" not in "\n".join(l for l in FONTES.splitlines() if l.startswith("EnvironmentFile"))  # o mcp.ai fica fora da ponte (spec F5)
-    assert "RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX" in FONTES and "IPAddressDeny" not in FONTES
+# ---------------- sem Nibo (01/12/2026): não há ponte de fontes, timer de notas nem usuário só da ponte ----------------
+def test_o_nibo_nao_deixou_resto_no_deploy():
+    """A ponte `fontes`, o timer de notas e o usuário gabifinance-fontes saíram com o Nibo. O instalador só os desliga e remove de uma VPS antiga."""
+    for nome in ("gabi-finance-fontes.service", "gabi-finance-notas.service", "gabi-finance-notas.timer"):
+        assert not (DEPLOY / nome).exists(), nome
     for u in (API, MCP):
-        assert "EnvironmentFile" not in u and "GABI_FONTES_SOCKET=/run/gabi-finance-fontes/fontes.sock" in u
+        assert "GABI_FONTES_SOCKET" not in u and "fontes.sock" not in u
         assert "IPAddressDeny=any" in u  # a API e o MCP continuam sem rede
-
-
-def test_ponte_so_para_o_servico_e_o_grupo():
-    assert "User=gabifinance-fontes" in FONTES and "Group=gabifinance" in FONTES
-    assert "RuntimeDirectory=gabi-finance-fontes" in FONTES and "RuntimeDirectoryMode=0750" in FONTES and "UMask=0007" in FONTES
-    for dur in ("NoNewPrivileges=yes", "ProtectSystem=strict", "ProtectHome=yes", "PrivateTmp=yes", "PrivateDevices=yes", "CapabilityBoundingSet="):
-        assert dur in FONTES, dur
-    assert "-m gabi.fontes.servico --socket /run/gabi-finance-fontes/fontes.sock" in FONTES
-    assert hasattr(importlib.import_module("gabi.fontes.servico"), "main")
-
-
-def test_instalar_cria_os_usuarios_e_a_pasta_de_segredos():
-    assert "useradd" in INSTALAR and "gabifinance-fontes" in INSTALAR and "id gabifinance " in INSTALAR
-    assert "/etc/gabi-finance" in INSTALAR
+    assert "useradd" in INSTALAR and "id gabifinance " in INSTALAR and "/etc/gabi-finance" in INSTALAR
+    assert "useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin gabifinance-fontes" not in INSTALAR
+    instalados = "\n".join(l for l in INSTALAR.splitlines() if l.lstrip().startswith(('install -m 644', '"$AQUI"/deploy/')))
+    assert "-fontes" not in instalados and "-notas" not in instalados
+    assert "gabi-finance-notas.timer gabi-finance-notas.service gabi-finance-fontes.service" in INSTALAR  # limpeza de uma instalação antiga
 
 
 # ---------------- avisos (plano de finalização, tarefa 4): o brain passa a avisar quando algo para ----------------
 AVISOS, T_AVISOS, FALHA = _ler("gabi-finance-avisos.service"), _ler("gabi-finance-avisos.timer"), _ler("gabi-finance-falha@.service")
-NOTAS = _ler("gabi-finance-notas.service")
 
 
 def test_timer_de_avisos_roda_a_cada_15_minutos_e_esta_instalado_e_habilitado():
@@ -291,7 +278,7 @@ def test_timer_de_avisos_roda_a_cada_15_minutos_e_esta_instalado_e_habilitado():
 
 def test_servicos_de_rotina_avisam_quando_falham():
     # a chave do mcp.ai expirou em 09/10 e ninguém soube por horas: toda rotina com OnFailure= chama o serviço de falha
-    for texto in (SALDOS, EXTRATOS, BKP, NOTAS, AVISOS):
+    for texto in (SALDOS, EXTRATOS, BKP, AVISOS):
         assert "OnFailure=gabi-finance-falha@%n.service" in texto
 
 
@@ -303,12 +290,6 @@ def test_servico_de_falha_grava_aviso_com_o_nome_da_unidade_e_sem_rede():
 def test_servico_de_avisos_so_le_e_grava_o_banco_sem_rede():
     assert "gabi.avisos" in AVISOS and "User=gabifinance" in AVISOS and "RestrictAddressFamilies=AF_UNIX" in AVISOS and "ReadWritePaths=/var/lib/gabi-finance" in AVISOS
     assert "NoNewPrivileges=yes" in AVISOS and "ProtectSystem=strict" in AVISOS
-
-
-def test_timer_de_notas_roda_todo_dia_cedo_em_horario_de_brasilia_e_esta_instalado():
-    t = _ler("gabi-finance-notas.timer")
-    assert "OnCalendar=*-*-* 06:40:00 America/Sao_Paulo" in t and "Unit=gabi-finance-notas.service" in t and "Persistent=true" in t
-    assert "gabi-finance-notas.timer" in INSTALAR
 
 
 def test_timer_de_exportacao_semanal_instalado():

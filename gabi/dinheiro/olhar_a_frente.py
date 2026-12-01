@@ -23,14 +23,11 @@ def _caixa(con, hoje: dt.date, dias: int) -> dict | None:
 def _atrasados(con, hoje: dt.date) -> list[dict]:
     r = a_receber_do_mes(con, hoje)
     saida = []
-    for i in r["recorrentes"]:
-        if i["situacao"] == "atrasado" and (i["dias_atraso"] or 0) >= ATRASO_MINIMO_DIAS:
-            saida.append({"pagador": i["pagador"], "valor_centavos": i["esperado_centavos"], "dias_atraso": i["dias_atraso"], "origem": "recorrente"})
-    for n in r["notas"]:
-        if n["situacao"] == "atrasado":
-            dias = (hoje - dt.date.fromisoformat(n["vencimento"])).days
+    for m in r["manuais"]:  # o que o Ricardo estimou e passou da data sem cair no extrato
+        if m["situacao"] == "atrasado" and m["vencimento"]:
+            dias = (hoje - dt.date.fromisoformat(m["vencimento"])).days
             if dias >= ATRASO_MINIMO_DIAS:
-                saida.append({"pagador": n["pagador"], "valor_centavos": n["esperado_centavos"], "dias_atraso": dias, "origem": f"nota {n['numero']}"})
+                saida.append({"pagador": m["pagador"], "valor_centavos": m["esperado_centavos"], "dias_atraso": dias, "origem": "estimativa"})
     return sorted(saida, key=lambda i: -i["dias_atraso"])
 
 

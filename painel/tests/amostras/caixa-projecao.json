@@ -1,6 +1,6 @@
 {
  "dados": {
-  "aviso": "Entradas só de notas ainda não vencidas e contratos recorrentes; o Nibo é defasado, então nota vencida e não baixada fica na fila de conferência e não entra.",
+  "aviso": "Entradas só do que você estimou a receber (valor, data e pagador) com data a vir; o que já venceu e não caiu no extrato não entra.",
   "dias": [
    {
     "dia": "2026-10-08",
@@ -192,11 +192,6 @@
  "dados_ate": "2026-10-08T17:00:30Z",
  "desatualizado": false,
  "fontes": [
-  {
-   "estado": "ok",
-   "nome": "notas-nibo",
-   "ultima": "2026-10-08T17:00:30Z"
-  },
   {
    "estado": "ok",
    "nome": "open-finance",

@@ -12,16 +12,15 @@ LIMITE_DESATUALIZADO = dt.timedelta(days=3)
 # As demais valem pela última rodada `status='ok'`, contra o limite da própria agenda (timers em deploy/).
 FONTES = {
     "open-finance": LIMITE_DESATUALIZADO,
-    "notas-nibo": dt.timedelta(hours=30),               # diária 06:40
     "open-finance-saldos": None, "backup": None, "exportacao": None, "importacao-staging": None,
 }
 COM_CONFERENCIA = ("open-finance",)
 # Esperadas: devem aparecer mesmo sem nenhuma rodada (cliente sem token, timer que nunca disparou); sem rodada = nao_conferida = desatualizado.
-ESPERADAS = ("notas-nibo",)
+ESPERADAS = ()
 # Fontes cortadas pela ADR-023: as rodadas antigas ficam no banco (histórico), mas nunca entram na lista nem no dados_ate.
 # Corte do gabi-finance: agenda, correio, documentos e teams também (os módulos saíram; num banco copiado da produção anterior ainda há fonte `agenda`/`correio`
 # liberada e rodadas velhas, que sem isto marcariam toda resposta como desatualizada).
-CORTADAS = frozenset({"trabalho", "comprovantes-paperless", "exames", "reembolso-saude", "escuta", "agenda", "correio", "documentos", "teams"})
+CORTADAS = frozenset({"trabalho", "comprovantes-paperless", "exames", "reembolso-saude", "escuta", "agenda", "correio", "documentos", "teams", "notas-nibo"})
 BRT = dt.timezone(dt.timedelta(hours=-3))
 LIMITE_BANCO = dt.timedelta(hours=24)  # idade máxima da última atualização que o PROVEDOR declarou para cada banco (`dinheiro.sync_banco`)
 HORAS_RODADAS = (6, 14)  # espelha OnCalendar de deploy/gabi-finance-extratos.timer (tests/test_envelope.py confere)
@@ -48,7 +47,7 @@ def proxima_rodada(agora: dt.datetime) -> str:
 
 
 def _em_espera(con) -> set[str]:
-    """Fontes que o Ricardo pôs em espera (parâmetro `fontes.em_espera`, lista JSON; p.ex. Nibo aguardando chave): aparecem como
+    """Fontes que o Ricardo pôs em espera (parâmetro `fontes.em_espera`, lista JSON; p.ex. uma fonte aguardando chave): aparecem como
     `em_espera` e não contam em dados_ate/desatualizado. Valor ausente ou estranho = nenhuma."""
     r = con.execute("select valor from parametro where chave='fontes.em_espera'").fetchone()
     try:

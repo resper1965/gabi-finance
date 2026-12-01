@@ -15,6 +15,7 @@ RAIZ = Path(__file__).parent.parent
 # fica: finanças, base/auth/MCP (acesso, matriz_acesso, token_agente, chamada, chamada_mcp, aviso, rodada, parametro, decisao, pergunta, schema_versao)
 # e as que código que fica ainda usa: agenda_evento/agenda_fonte (dinheiro.sugestoes_agenda), agenda_estado/agenda_eventos/
 # compromisso_fixo/conta_estado (importar, o carregador do staging) e custo_modelo (dinheiro.modelo). `pessoa` fica com todas as linhas.
+DROP_0094 = {"nota_fiscal", "recebimento_nota"}  # saem com o Nibo (01/12/2026); ficam no KEEP porque os testes até a 0092 ainda as veem
 DEPOIS = {"assinatura_reembolso"}  # criadas por migrações posteriores ao corte (0093+): existem no banco migrado inteiro
 KEEP = {
     "acesso", "agenda_estado", "agenda_evento", "agenda_eventos", "agenda_fonte", "assinatura", "aviso", "captura_conta", "categoria",
@@ -58,8 +59,8 @@ def test_depois_da_0090_so_ficam_as_que_ficam(tmp_path):
     con = conectar(tmp_path / "g.db")
     migrar(con, MIGR)
     assert "0090_corte_financeiro.sql" in {r[0] for r in con.execute("select nome from schema_versao")}
-    assert _nomes(con) == KEEP | DEPOIS
-    assert not _nomes(con) & DROP and OBRIGATORIAS <= _nomes(con)
+    assert _nomes(con) == (KEEP - DROP_0094) | DEPOIS
+    assert not _nomes(con) & DROP and not _nomes(con) & DROP_0094 and OBRIGATORIAS <= _nomes(con)
 
 
 def test_nenhum_modulo_que_fica_le_tabela_derrubada():
@@ -121,7 +122,7 @@ def test_a_0090_e_idempotente_em_banco_parcial(tmp_path):
     sql = (MIGR / "0090_corte_financeiro.sql").read_text(encoding="utf-8")
     for instrucao in [i.strip() for i in sql.split(";") if re.search(r"^drop", i.strip(), re.M)]:
         con.execute(re.sub(r"(?s)^.*?(drop )", r"\1", instrucao, count=1))
-    assert _nomes(con) == KEEP | DEPOIS
+    assert _nomes(con) == (KEEP - DROP_0094) | DEPOIS
 
 
 @pytest.mark.parametrize("tabela", sorted(OBRIGATORIAS))
@@ -236,7 +237,7 @@ def test_a_0092_limpa_o_herdado_e_deixa_o_que_o_dinheiro_usa(tmp_path):
     assert [tuple(r) for r in con.execute("select externo_id, link_reuniao, organizador_nome, resposta, titulo from agenda_evento")] == [
         ("ok", None, None, None, "Aluguel")]
     assert dict(con.execute("select chave, valor from parametro").fetchall()) == {"avisos.antecedencia_dias": "5"}
-    assert _nomes(con) == KEEP | DEPOIS and con.execute("pragma foreign_key_check").fetchall() == []
+    assert _nomes(con) == (KEEP - DROP_0094) | DEPOIS and con.execute("pragma foreign_key_check").fetchall() == []
 
     # o dinheiro continua lendo o que precisa: o responsável por uma filha ainda resolve o "para quem"
     from gabi.dinheiro.classificar import _responsavel
@@ -253,4 +254,27 @@ def test_a_0092_limpa_o_herdado_e_deixa_o_que_o_dinheiro_usa(tmp_path):
 def test_a_0092_em_banco_novo_nao_falha(tmp_path):
     con = conectar(tmp_path / "n.db")
     assert "0092_limpar_herdados.sql" in migrar(con, MIGR)
-    assert _nomes(con) == KEEP | DEPOIS
+    assert _nomes(con) == (KEEP - DROP_0094) | DEPOIS
+
+
+def test_a_0094_remove_o_nibo_sem_tocar_no_a_receber_nem_no_dinheiro(tmp_path):
+    """O Nibo foi descartado: caem nota_fiscal, recebimento_nota, as colunas nibo_* e o parâmetro do sócio. receber_manual e o extrato ficam."""
+    con = conectar(tmp_path / "g.db")
+    migrar(con, _ate(tmp_path, "0093"))
+    assert DROP_0094 <= _nomes(con)
+    assert "nibo_category_id" in {r[1] for r in con.execute("pragma table_info(categoria)")}
+    assert "nibo_account_id" in {r[1] for r in con.execute("pragma table_info(conta)")}
+    cid = con.execute("insert into conta(externo_id, instituicao, tipo, apelido, pj, estado, nibo_account_id) values ('c1','C6','BANK','C6',0,'sim','n9')").lastrowid
+    con.execute("insert into categoria(nome, nibo_category_id) values ('Teste','x')")
+    lid = con.execute("insert into lancamento(conta_id, externo_id, data, valor_centavos, descricao_original, status) values (?, 'l1', '2026-11-30', 100000, 'PIX', 'posted')", (cid,)).lastrowid
+    con.execute("insert into receber_manual(pagador, valor_centavos, vencimento, estado, quem, criado_em, atualizado_em) values ('ORM Reis', 150000, '2026-12-05', 'aberto', 'ricardo', '2026-11-30T00:00:00Z', '2026-11-30T00:00:00Z')")
+    con.execute("insert into parametro(chave, valor) values ('nibo_socio_id', '\"s1\"')")
+    antes = [tuple(r) for r in con.execute("select * from receber_manual")], [tuple(r) for r in con.execute("select id, data, valor_centavos from lancamento")]
+    migrar(con, MIGR)
+    assert not _nomes(con) & DROP_0094
+    assert "nibo_category_id" not in {r[1] for r in con.execute("pragma table_info(categoria)")}
+    assert "nibo_account_id" not in {r[1] for r in con.execute("pragma table_info(conta)")}
+    assert con.execute("select count(*) from parametro where chave='nibo_socio_id'").fetchone()[0] == 0
+    assert ([tuple(r) for r in con.execute("select * from receber_manual")], [tuple(r) for r in con.execute("select id, data, valor_centavos from lancamento")]) == antes
+    assert con.execute("select apelido from conta where id=?", (cid,)).fetchone()[0] == "C6" and lid
+    assert con.execute("pragma foreign_key_check").fetchall() == []

@@ -16,7 +16,6 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from gabi.cobrar import receber_manual
-from gabi.cobrar.recebimentos import propor_recebimentos
 from gabi.db import conectar, migrar
 from gabi.dinheiro import repositorio, sugestoes_agenda, sugestoes_dono
 from gabi.dinheiro.captura import ResumoCaptura, capturar, capturar_saldos
@@ -65,7 +64,6 @@ def rodar_extratos(con, cliente, hoje: dt.date, agora: dt.datetime, bruto_base: 
             conferir(con, captura.rodada_id, cid, hoje)
         conferida = marcar_conferida(con, captura.rodada_id)
         resultado = ResultadoExtratos(captura, conferida, classificar_pendentes(con), atualizar_compromissos(con, hoje, agora))
-        propor_recebimentos(con)  # crédito em conta PJ x NFS-e autorizada: só PROPÕE (R1)
         try:
             receber_manual.propor(con)  # a receber manual x crédito do extrato: só PROPÕE (R1)
         except Exception:  # acessório: a rodada de extratos nunca falha por isso
